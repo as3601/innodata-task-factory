@@ -1,0 +1,26 @@
+{
+  "neg-weak-tests": {
+    "expected_gate": "G6-mutation",
+    "defect": "feature tests only smoke-test the happy path"
+  },
+  "neg-regression": {
+    "expected_gate": "G5-regression",
+    "defect": "reference solution also drops the default '%Y-%m-%d' DateTime format"
+  },
+  "neg-buggy-reference": {
+    "expected_gate": "G3-pass@ref",
+    "defect": "reference solution forgets to lower-case the file name"
+  },
+  "neg-already-implemented": {
+    "expected_gate": "G2-fail@base",
+    "defect": "tests only exercise clamp behaviour that already exists"
+  },
+  "neg-unspecified-api": {
+    "expected_gate": "G7-spec-align",
+    "defect": "tests call a method that the instruction never describes"
+  },
+  "neg-leaky-instruction": {
+    "expected_gate": "G0-static",
+    "defect": "instruction names the hidden test file"
+  }
+}

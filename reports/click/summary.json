@@ -1,0 +1,522 @@
+[
+  {
+    "id": "choice-allow-prefix",
+    "difficulty": "medium",
+    "category": "param-type-option",
+    "origin": "llm:gemini-4-hydrogen",
+    "accepted": true,
+    "fail_to_pass": 16,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 22,
+      "total": 22,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "3 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "16 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "16 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 22/22 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "group-command-aliases",
+    "difficulty": "hard",
+    "category": "command-group",
+    "origin": "llm:claude-opus-5-5 (interactive)",
+    "accepted": true,
+    "fail_to_pass": 17,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 29,
+      "total": 30,
+      "score": 0.967,
+      "survivors": [
+        "src/click/core.py:1834 empty string"
+      ]
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "7 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "17 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "17 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 29/30 mutants (97%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "hexcolor-param-type",
+    "difficulty": "easy",
+    "category": "new-param-type",
+    "origin": "human-seed",
+    "accepted": true,
+    "fail_to_pass": 22,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 28,
+      "total": 30,
+      "score": 0.933,
+      "survivors": [
+        "src/click/types.py:836 int +1",
+        "src/click/types.py:850 int +1"
+      ]
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "2 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "22 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "22 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 28/30 mutants (93%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "intrange-step",
+    "difficulty": "medium",
+    "category": "param-type-option",
+    "origin": "human-seed",
+    "accepted": true,
+    "fail_to_pass": 15,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 30,
+      "total": 30,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "1 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "15 fail-to-pass, 1 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "16 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 30/30 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "ipaddress-param-type",
+    "difficulty": "easy",
+    "category": "new-param-type",
+    "origin": "llm:gemini-4-hydrogen",
+    "accepted": true,
+    "fail_to_pass": 49,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 30,
+      "total": 30,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "3 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "49 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "49 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 30/30 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "json-param-type",
+    "difficulty": "easy",
+    "category": "new-param-type",
+    "origin": "llm:gemini-4-hydrogen",
+    "accepted": true,
+    "fail_to_pass": 20,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 30,
+      "total": 30,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "6 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "20 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "20 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 30/30 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "path-allowed-extensions",
+    "difficulty": "medium",
+    "category": "param-type-option",
+    "origin": "human-seed",
+    "accepted": true,
+    "fail_to_pass": 16,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 19,
+      "total": 19,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "3 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "16 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "16 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 19/19 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "result-check-helpers",
+    "difficulty": "easy",
+    "category": "testing-utils",
+    "origin": "llm:claude-opus-5-5 (interactive)",
+    "accepted": true,
+    "fail_to_pass": 9,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 18,
+      "total": 19,
+      "score": 0.947,
+      "survivors": [
+        "src/click/testing.py:315 and<->or"
+      ]
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "1 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "9 fail-to-pass, 0 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "9 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 18/19 mutants (95%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  },
+  {
+    "id": "style-hyperlinks",
+    "difficulty": "medium",
+    "category": "termui-utils",
+    "origin": "llm:claude-opus-5-5 (interactive)",
+    "accepted": true,
+    "fail_to_pass": 17,
+    "pass_to_pass": 2350,
+    "mutation": {
+      "killed": 18,
+      "total": 18,
+      "score": 1.0,
+      "survivors": []
+    },
+    "gates": [
+      {
+        "name": "G0-static",
+        "passed": true,
+        "detail": ""
+      },
+      {
+        "name": "G1-applies",
+        "passed": true,
+        "detail": "3 edits"
+      },
+      {
+        "name": "G2-fail@base",
+        "passed": true,
+        "detail": "17 fail-to-pass, 1 guard tests pass at baseline"
+      },
+      {
+        "name": "G3-pass@ref",
+        "passed": true,
+        "detail": "18 tests, 0 not passing"
+      },
+      {
+        "name": "G4-stable",
+        "passed": true,
+        "detail": "identical outcomes on re-run"
+      },
+      {
+        "name": "G5-regression",
+        "passed": true,
+        "detail": "2350 baseline tests still pass"
+      },
+      {
+        "name": "G6-mutation",
+        "passed": true,
+        "detail": "killed 18/18 mutants (100%, threshold 70%)"
+      },
+      {
+        "name": "G7-spec-align",
+        "passed": true,
+        "detail": "all new public names used by tests appear in the instruction"
+      }
+    ]
+  }
+]

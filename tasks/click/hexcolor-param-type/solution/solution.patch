@@ -1,0 +1,65 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..e41fa02 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -59,6 +59,7 @@ from .types import DateTime as DateTime
+ from .types import File as File
+ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
++from .types import HexColor as HexColor
+ from .types import INT as INT
+ from .types import IntRange as IntRange
+ from .types import ParamType as ParamType
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..067f4e0 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -816,6 +816,48 @@ class FloatRange(_NumberRangeBase[float, float], FloatParamType):
+         raise RuntimeError("Clamping is not supported for open bounds.")
+ 
+ 
++class HexColor(ParamType[tuple[int, int, int]]):
++    """Convert a hexadecimal color string such as ``#ff8800`` or ``#f80``
++    into an ``(r, g, b)`` tuple of integers.
++
++    .. versionadded:: 8.6
++    """
++
++    name = "hex color"
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        return "#RRGGBB"
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> tuple[int, int, int]:
++        if isinstance(value, tuple):
++            if len(value) == 3 and all(
++                isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255
++                for c in value
++            ):
++                return value
++        elif isinstance(value, str):
++            digits = value[1:] if value.startswith("#") else value
++            if len(digits) in (3, 6) and all(
++                c in "0123456789abcdefABCDEF" for c in digits
++            ):
++                if len(digits) == 3:
++                    digits = "".join(c * 2 for c in digits)
++                return (
++                    int(digits[0:2], 16),
++                    int(digits[2:4], 16),
++                    int(digits[4:6], 16),
++                )
++
++        self.fail(
++            _("{value!r} is not a valid hex color.").format(value=value), param, ctx
++        )
++
++    def __repr__(self) -> str:
++        return "HexColor"
++
++
+ class BoolParamType(ParamType[bool]):
+     name = "boolean"
+ 

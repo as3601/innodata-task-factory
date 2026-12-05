@@ -1,0 +1,36 @@
+{
+  "repo_path": "/app/click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "tests_dir": "tests",
+  "protected": [
+    "tests"
+  ],
+  "hidden_tests": [
+    "tests/test_feature_style_links.py"
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[123]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[\\x00]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io/\\nx]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io/\\x1b]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[x\\x07]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[x\\x7f]",
+    "tests/test_feature_style_links.py::test_link_inside_style_codes",
+    "tests/test_feature_style_links.py::test_link_kept_when_color_forced",
+    "tests/test_feature_style_links.py::test_link_without_reset",
+    "tests/test_feature_style_links.py::test_non_control_characters_allowed",
+    "tests/test_feature_style_links.py::test_non_string_text",
+    "tests/test_feature_style_links.py::test_plain_link",
+    "tests/test_feature_style_links.py::test_secho_strips_link_when_not_a_terminal",
+    "tests/test_feature_style_links.py::test_unstyle_bel_terminated_and_params",
+    "tests/test_feature_style_links.py::test_unstyle_removes_hyperlinks"
+  ],
+  "guards": [
+    "tests/test_feature_style_links.py::test_no_link_unchanged"
+  ],
+  "agent_patch": "/tmp/harbor/agent.patch",
+  "fail_to_pass_file": "fail_to_pass.json",
+  "pass_to_pass_file": "pass_to_pass.json"
+}

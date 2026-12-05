@@ -1,0 +1,37 @@
+{
+  "repo_path": "/app/click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "tests_dir": "tests",
+  "protected": [
+    "tests"
+  ],
+  "hidden_tests": [
+    "tests/test_feature_json_param_type.py"
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_expected_type_and_default",
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_json_param_type_class",
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_json_singleton",
+    "tests/test_feature_json_param_type.py::test_convert_type_integration",
+    "tests/test_feature_json_param_type.py::test_json_call_protocol",
+    "tests/test_feature_json_param_type.py::test_json_convert_bytes",
+    "tests/test_feature_json_param_type.py::test_json_convert_invalid_json_fails",
+    "tests/test_feature_json_param_type.py::test_json_convert_non_string_passthrough",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[\"hello world\"-hello world]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[3.14-3.14]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[42-42]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[[1, \"two\", true, null]-expected1]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[false-False]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[null-None]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[true-True]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[{\"a\": 1, \"b\": \"two\"}-expected0]",
+    "tests/test_feature_json_param_type.py::test_json_expected_type_single",
+    "tests/test_feature_json_param_type.py::test_json_expected_type_tuple",
+    "tests/test_feature_json_param_type.py::test_json_param_type_class_properties",
+    "tests/test_feature_json_param_type.py::test_json_singleton_properties"
+  ],
+  "guards": [],
+  "agent_patch": "/tmp/harbor/agent.patch",
+  "fail_to_pass_file": "fail_to_pass.json",
+  "pass_to_pass_file": "pass_to_pass.json"
+}

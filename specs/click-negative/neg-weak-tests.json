@@ -1,0 +1,33 @@
+{
+  "id": "neg-weak-tests",
+  "repo": "click",
+  "title": "Add a HexColor parameter type",
+  "difficulty": "easy",
+  "category": "new-param-type",
+  "instruction": "# Add a `click.HexColor` parameter type\n\nCommand line tools often accept colors. Add a new parameter type, `HexColor`, that\nconverts hexadecimal color strings into RGB tuples. It must be importable as\n`click.HexColor` (exported from the top-level `click` package) and live alongside\nthe other built-in types in `click.types`.\n\n## Behaviour\n\n`click.HexColor()` is used like any other type, e.g.\n`@click.option(\"--color\", type=click.HexColor())`.\n\n**String input**\n- Accept exactly 6 hex digits (`#RRGGBB`) or exactly 3 hex digits (`#RGB`), with an\n  *optional* single leading `#`. Hex digits are case-insensitive.\n- In the 3-digit form each digit is doubled: `#f0a` means `#ff00aa`.\n- The converted value is a tuple of three `int`s: `\"#ff8800\"` -> `(255, 136, 0)`.\n- Anything else is invalid, including surrounding whitespace, a doubled `#`,\n  the wrong number of digits, or non-hex characters.\n\n**Tuple input** (values that are already converted, e.g. Python defaults)\n- A tuple of exactly three `int`s, each between 0 and 255 inclusive, is returned\n  unchanged. `bool` values and floats are not accepted as components.\n\n**Anything else** (wrong-length tuples, out-of-range components, integers, ...) is invalid.\n\n## Errors\nInvalid values must fail through the standard `ParamType.fail` mechanism (so the CLI\nexits with a usage error, exit code 2) with the message:\n\n    {value!r} is not a valid hex color.\n\nfor example `'#xyz' is not a valid hex color.`\n\n## Metadata\n- `name` is `\"hex color\"`, so `to_info_dict()` returns\n  `{\"param_type\": \"HexColor\", \"name\": \"hex color\"}`.\n- The metavar shown in help output is `#RRGGBB` (e.g. `--color #RRGGBB`).\n- `repr(click.HexColor())` is `HexColor`.\n",
+  "solution_edits": [
+    {
+      "path": "src/click/types.py",
+      "find": "class BoolParamType(ParamType[bool]):",
+      "replace": "class HexColor(ParamType[tuple[int, int, int]]):\n    \"\"\"Convert a hexadecimal color string such as ``#ff8800`` or ``#f80``\n    into an ``(r, g, b)`` tuple of integers.\n\n    .. versionadded:: 8.6\n    \"\"\"\n\n    name = \"hex color\"\n\n    def get_metavar(self, param: Parameter, ctx: Context) -> str:\n        return \"#RRGGBB\"\n\n    def convert(\n        self, value: t.Any, param: Parameter | None, ctx: Context | None\n    ) -> tuple[int, int, int]:\n        if isinstance(value, tuple):\n            if len(value) == 3 and all(\n                isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255\n                for c in value\n            ):\n                return value\n        elif isinstance(value, str):\n            digits = value[1:] if value.startswith(\"#\") else value\n            if len(digits) in (3, 6) and all(\n                c in \"0123456789abcdefABCDEF\" for c in digits\n            ):\n                if len(digits) == 3:\n                    digits = \"\".join(c * 2 for c in digits)\n                return (\n                    int(digits[0:2], 16),\n                    int(digits[2:4], 16),\n                    int(digits[4:6], 16),\n                )\n\n        self.fail(\n            _(\"{value!r} is not a valid hex color.\").format(value=value), param, ctx\n        )\n\n    def __repr__(self) -> str:\n        return \"HexColor\"\n\n\nclass BoolParamType(ParamType[bool]):",
+      "content": null
+    },
+    {
+      "path": "src/click/__init__.py",
+      "find": "from .types import FloatRange as FloatRange\n",
+      "replace": "from .types import FloatRange as FloatRange\nfrom .types import HexColor as HexColor\n",
+      "content": null
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/test_feature_hex_weak.py",
+      "content": "import click\n\n\ndef test_exists():\n    assert click.HexColor() is not None\n\n\ndef test_one_value():\n    assert isinstance(click.HexColor().convert(\"#ffffff\", None, None), tuple)\n\n\ndef test_name():\n    assert click.HexColor().name\n"
+    }
+  ],
+  "tags": [
+    "types",
+    "validation"
+  ],
+  "origin": "negative-control"
+}

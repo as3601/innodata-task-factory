@@ -1,0 +1,80 @@
+{
+  "task_id": "group-command-aliases",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "7 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "17 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "17 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 29/30 mutants (97%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_group_aliases.py::test_add_command_with_aliases",
+    "tests/test_feature_group_aliases.py::test_alias_conflicts[new-aliases0]",
+    "tests/test_feature_group_aliases.py::test_alias_conflicts[new-aliases1]",
+    "tests/test_feature_group_aliases.py::test_alias_conflicts[new-aliases2]",
+    "tests/test_feature_group_aliases.py::test_alias_conflicts[new-aliases3]",
+    "tests/test_feature_group_aliases.py::test_chain_mode_with_aliases",
+    "tests/test_feature_group_aliases.py::test_command_name_conflicting_with_alias",
+    "tests/test_feature_group_aliases.py::test_group_without_aliases_unchanged",
+    "tests/test_feature_group_aliases.py::test_help_lists_aliases",
+    "tests/test_feature_group_aliases.py::test_invoke_by_name_or_alias[l]",
+    "tests/test_feature_group_aliases.py::test_invoke_by_name_or_alias[list]",
+    "tests/test_feature_group_aliases.py::test_invoke_by_name_or_alias[ls]",
+    "tests/test_feature_group_aliases.py::test_invoked_subcommand_is_canonical",
+    "tests/test_feature_group_aliases.py::test_registry",
+    "tests/test_feature_group_aliases.py::test_string_aliases_rejected",
+    "tests/test_feature_group_aliases.py::test_subcommand_usage_uses_canonical_name",
+    "tests/test_feature_group_aliases.py::test_suggestions_include_aliases"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 29,
+    "total": 30,
+    "score": 0.967,
+    "survivors": [
+      "src/click/core.py:1834 empty string"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/core.py b/src/click/core.py\nindex e4b6b57..9f48428 100644\n--- a/src/click/core.py\n+++ b/src/click/core.py\n@@ -1749,6 +1749,8 @@ class Group(Command):\n \n         #: The registered subcommands by their exported names.\n         self.commands = commands\n+        #: Maps alias names to the canonical names of registered subcommands.\n+        self.command_aliases: dict[str, str] = {}\n \n         if no_args_is_help is None:\n             no_args_is_help = not invoke_without_command\n@@ -1800,15 +1802,42 @@ class Group(Command):\n         info_dict.update(commands=commands, chain=self.chain)\n         return info_dict\n \n-    def add_command(self, cmd: Command, name: str | None = None) -> None:\n+    def add_command(\n+        self,\n+        cmd: Command,\n+        name: str | None = None,\n+        aliases: cabc.Sequence[str] | None = None,\n+    ) -> None:\n         \"\"\"Registers another :class:`Command` with this group.  If the name\n         is not provided, the name of the command is used.\n+\n+        :param aliases: Alternative names the command can be invoked by.\n         \"\"\"\n         name = name or cmd.name\n         if name is None:\n             raise TypeError(\"Command has no name.\")\n+        if isinstance(aliases, str):\n+            raise TypeError(\"aliases must be a sequence of strings.\")\n+        if name in self.command_aliases:\n+            raise ValueError(\n+                f\"Command name {name!r} conflicts with an existing alias.\"\n+            )\n+        seen: set[str] = set()\n+        for alias in aliases or ():\n+            if (\n+                alias == name\n+                or alias in seen\n+                or alias in self.commands\n+                or alias in self.command_aliases\n+            ):\n+                raise ValueError(\n+                    f\"Alias {alias!r} conflicts with an existing command or alias.\"\n+                )\n+            seen.add(alias)\n         _check_nested_chain(self, name, cmd, register=True)\n         self.commands[name] = cmd\n+        for alias in aliases or ():\n+            self.command_aliases[alias] = name\n \n     @t.overload\n     def command(self, __func: t.Callable[..., t.Any]) -> Command: ...\n@@ -1849,9 +1878,11 @@ class Group(Command):\n         if self.command_class and kwargs.get(\"cls\") is None:\n             kwargs[\"cls\"] = self.command_class\n \n+        aliases = kwargs.pop(\"aliases\", None)\n+\n         def decorator(f: t.Callable[..., t.Any]) -> Command:\n             cmd: Command = command(*args, **kwargs)(f)\n-            self.add_command(cmd)\n+            self.add_command(cmd, aliases=aliases)\n             return cmd\n \n         if func is not None:\n@@ -1958,9 +1989,12 @@ class Group(Command):\n \n     def get_command(self, ctx: Context, cmd_name: str) -> Command | None:\n         \"\"\"Given a context and a command name, this returns a :class:`Command`\n-        object if it exists or returns ``None``.\n+        object if it exists or returns ``None``. Aliases are resolved too.\n         \"\"\"\n-        return self.commands.get(cmd_name)\n+        cmd = self.commands.get(cmd_name)\n+        if cmd is None and cmd_name in self.command_aliases:\n+            cmd = self.commands.get(self.command_aliases[cmd_name])\n+        return cmd\n \n     def list_commands(self, ctx: Context) -> list[str]:\n         \"\"\"Returns a list of subcommand names in the order they should appear.\"\"\"\n@@ -1988,6 +2022,9 @@ class Group(Command):\n             if cmd.hidden:\n                 continue\n \n+            aliases = [a for a, n in self.command_aliases.items() if n == subcommand]\n+            if aliases:\n+                subcommand = f\"{subcommand} ({', '.join(aliases)})\"\n             commands.append((subcommand, cmd))\n \n         # allow for 3 times the default spacing\n@@ -2099,6 +2136,14 @@ class Group(Command):\n             cmd_name = ctx.token_normalize_func(cmd_name)\n             cmd = self.get_command(ctx, cmd_name)\n \n+        # Continue with the canonical name when invoked through an alias.\n+        if (\n+            cmd is not None\n+            and cmd_name not in self.commands\n+            and cmd_name in self.command_aliases\n+        ):\n+            cmd_name = self.command_aliases[cmd_name]\n+\n         # If we don't find the command we want to show an error message\n         # to the user that it was not provided.  However, there is\n         # something else we should do: if the first argument looks like\n@@ -2108,7 +2153,11 @@ class Group(Command):\n         if cmd is None and not ctx.resilient_parsing:\n             if _split_opt(cmd_name)[0]:\n                 self.parse_args(ctx, args)\n-            raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)\n+            raise NoSuchCommand(\n+                cmd_name,\n+                possibilities=[*self.commands, *self.command_aliases],\n+                ctx=ctx,\n+            )\n         return cmd_name if cmd else None, cmd, args[1:]\n \n     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:\n",
+  "seconds": 237.6,
+  "logs": {}
+}

@@ -1,0 +1,80 @@
+{
+  "task_id": "neg-weak-tests",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": false,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "2 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "3 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "3 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": false,
+      "detail": "killed 8/30 mutants (27%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_hex_weak.py::test_exists",
+    "tests/test_feature_hex_weak.py::test_name",
+    "tests/test_feature_hex_weak.py::test_one_value"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 8,
+    "total": 30,
+    "score": 0.267,
+    "survivors": [
+      "src/click/types.py:829 return None",
+      "src/click/types.py:853 delete call",
+      "src/click/types.py:858 return None",
+      "src/click/types.py:829 empty string",
+      "src/click/types.py:835 negate if",
+      "src/click/types.py:839 return None",
+      "src/click/types.py:835 compare Eq->NotEq",
+      "src/click/types.py:845 negate if",
+      "src/click/types.py:845 compare Eq->NotEq",
+      "src/click/types.py:836 and<->or",
+      "src/click/types.py:841 empty string",
+      "src/click/types.py:854 empty string",
+      "src/click/types.py:842 int +1",
+      "src/click/types.py:836 int +1",
+      "src/click/types.py:836 int +1"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..e41fa02 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -59,6 +59,7 @@ from .types import DateTime as DateTime\n from .types import File as File\n from .types import FLOAT as FLOAT\n from .types import FloatRange as FloatRange\n+from .types import HexColor as HexColor\n from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..067f4e0 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -816,6 +816,48 @@ class FloatRange(_NumberRangeBase[float, float], FloatParamType):\n         raise RuntimeError(\"Clamping is not supported for open bounds.\")\n \n \n+class HexColor(ParamType[tuple[int, int, int]]):\n+    \"\"\"Convert a hexadecimal color string such as ``#ff8800`` or ``#f80``\n+    into an ``(r, g, b)`` tuple of integers.\n+\n+    .. versionadded:: 8.6\n+    \"\"\"\n+\n+    name = \"hex color\"\n+\n+    def get_metavar(self, param: Parameter, ctx: Context) -> str:\n+        return \"#RRGGBB\"\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> tuple[int, int, int]:\n+        if isinstance(value, tuple):\n+            if len(value) == 3 and all(\n+                isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255\n+                for c in value\n+            ):\n+                return value\n+        elif isinstance(value, str):\n+            digits = value[1:] if value.startswith(\"#\") else value\n+            if len(digits) in (3, 6) and all(\n+                c in \"0123456789abcdefABCDEF\" for c in digits\n+            ):\n+                if len(digits) == 3:\n+                    digits = \"\".join(c * 2 for c in digits)\n+                return (\n+                    int(digits[0:2], 16),\n+                    int(digits[2:4], 16),\n+                    int(digits[4:6], 16),\n+                )\n+\n+        self.fail(\n+            _(\"{value!r} is not a valid hex color.\").format(value=value), param, ctx\n+        )\n+\n+    def __repr__(self) -> str:\n+        return \"HexColor\"\n+\n+\n class BoolParamType(ParamType[bool]):\n     name = \"boolean\"\n \n",
+  "seconds": 141.1,
+  "logs": {}
+}

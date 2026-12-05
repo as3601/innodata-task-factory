@@ -1,0 +1,45 @@
+schema_version = "1.4"
+artifacts = ["/tmp/harbor/agent.patch"]
+
+[task]
+name = "innodata-factory/click-intrange-step"
+version = "1.0.0"
+description = "Add a step constraint to IntRange"
+authors = []
+keywords = ["click", "python", "feature-development", "param-type-option", "types", "ranges", "backward-compatibility"]
+
+[metadata]
+repository = "https://github.com/pallets/click.git"
+baseline_ref = "8.5.1"
+baseline_sha = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+license = "BSD-3-Clause"
+difficulty = "medium"
+category = "param-type-option"
+origin = "human-seed"
+generator = "innodata-task-factory"
+fail_to_pass_tests = 15
+guard_tests = 1
+pass_to_pass_tests = 2350
+mutation_score = 1.0
+mutants_killed = 30
+mutants_total = 30
+
+[verifier]
+timeout_sec = 1800.0
+environment_mode = "separate"
+
+[[verifier.collect]]
+command = "mkdir -p /tmp/harbor && cd /app/click && git add -A && git diff --cached --binary cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 > /tmp/harbor/agent.patch"
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 3600.0
+user = "agent"
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+cpus = 2
+memory_mb = 4096

@@ -1,0 +1,40 @@
+{
+  "id": "style-hyperlinks",
+  "repo": "click",
+  "title": "Terminal hyperlinks (OSC 8) in click.style",
+  "difficulty": "medium",
+  "category": "termui-utils",
+  "instruction": "# Clickable hyperlinks in `click.style`\n\nModern terminals support clickable links through the OSC 8 escape sequence. Add a\n`link` keyword argument to `click.style` (it becomes the last parameter, after\n`reset`), so that `click.secho(\"docs\", link=\"https://...\")` also works.\n\n## Output format\nWhen `link` is given, the text is wrapped in an OSC 8 hyperlink:\n\n    ESC ] 8 ; ; <link> ESC \\   <text>   ESC ] 8 ; ; ESC \\\n\ni.e. `\"\\x1b]8;;\" + link + \"\\x1b\\\\\" + text + \"\\x1b]8;;\\x1b\\\\\"`.\nThe hyperlink sits **inside** any color/style codes and **before** the final reset:\n\n    click.style(\"docs\", fg=\"red\", link=URL)\n    == \"\\x1b[31m\" + \"\\x1b]8;;\" + URL + \"\\x1b\\\\\" + \"docs\" + \"\\x1b]8;;\\x1b\\\\\" + \"\\x1b[0m\"\n\nWith `reset=False` no reset code is appended (as today). Non-string `text` is still\nconverted with `str()` first. Without `link`, output is unchanged.\n\n## Validation\n`link` must be a non-empty `str` containing no control characters (code points below\n32, and 127). Anything else raises `ValueError(\"Invalid hyperlink target.\")`. Other\ncharacters, including spaces, `;` and non-ASCII, are passed through unchanged.\n\n## Stripping\n`click.unstyle()` and the automatic stripping done by `click.echo` when output is not a\nterminal must also remove OSC 8 hyperlink sequences, leaving just the visible text.\nBoth terminators must be handled: `ESC \\` and BEL (`\\x07`), and the optional parameter\nfield (e.g. `ESC]8;id=1;URL ESC\\`) may be non-empty. When color is forced\n(`color=True`), the sequences are kept.\n",
+  "solution_edits": [
+    {
+      "path": "src/click/termui.py",
+      "find": "    strikethrough: bool | None = None,\n    reset: bool = True,\n) -> str:",
+      "replace": "    strikethrough: bool | None = None,\n    reset: bool = True,\n    link: str | None = None,\n) -> str:",
+      "content": null
+    },
+    {
+      "path": "src/click/termui.py",
+      "find": "    if not isinstance(text, str):\n        text = str(text)\n\n    bits = []\n",
+      "replace": "    if not isinstance(text, str):\n        text = str(text)\n\n    if link is not None:\n        if (\n            not isinstance(link, str)\n            or not link\n            or any(ord(c) < 32 or ord(c) == 127 for c in link)\n        ):\n            raise ValueError(\"Invalid hyperlink target.\")\n\n        text = f\"\\033]8;;{link}\\033\\\\{text}\\033]8;;\\033\\\\\"\n\n    bits = []\n",
+      "content": null
+    },
+    {
+      "path": "src/click/_compat.py",
+      "find": "_ansi_re = re.compile(r\"\\033\\[[0-?]*[ -/]*[@-~]\")",
+      "replace": "_ansi_re = re.compile(\n    r\"\\033\\[[0-?]*[ -/]*[@-~]\"\n    r\"|\\033\\]8;[^\\033\\007]*;[^\\033\\007]*(?:\\033\\\\|\\007)\"\n)",
+      "content": null
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/test_feature_style_links.py",
+      "content": "import pytest\n\nimport click\nfrom click.testing import CliRunner\n\nURL = \"https://click.palletsprojects.com\"\nOPEN = f\"\\x1b]8;;{URL}\\x1b\\\\\"\nCLOSE = \"\\x1b]8;;\\x1b\\\\\"\n\n\ndef test_plain_link():\n    assert click.style(\"docs\", link=URL) == f\"{OPEN}docs{CLOSE}\\x1b[0m\"\n\n\ndef test_link_inside_style_codes():\n    assert click.style(\"docs\", fg=\"red\", bold=True, link=URL) == (\n        f\"\\x1b[31m\\x1b[1m{OPEN}docs{CLOSE}\\x1b[0m\"\n    )\n\n\ndef test_link_without_reset():\n    assert click.style(\"docs\", link=URL, reset=False) == f\"{OPEN}docs{CLOSE}\"\n\n\ndef test_non_string_text():\n    assert click.style(42, link=URL) == f\"{OPEN}42{CLOSE}\\x1b[0m\"\n\n\ndef test_no_link_unchanged():\n    assert click.style(\"a\", fg=\"red\") == \"\\x1b[31ma\\x1b[0m\"\n\n\n@pytest.mark.parametrize(\n    \"bad\", [\"\", \"https://a.io/\\nx\", \"https://a.io/\\x1b\", \"x\\x07\", \"x\\x7f\", \"\\x00\", 123, b\"https://a.io\"]\n)\ndef test_invalid_links_rejected(bad):\n    with pytest.raises(ValueError, match=\"Invalid hyperlink target\"):\n        click.style(\"docs\", link=bad)\n\n\ndef test_non_control_characters_allowed():\n    for link in [\"https://a.io/a b\", \"https://a.io/?q=1;2\", \"file:///tmp/\u00fc\"]:\n        assert click.style(\"t\", link=link).startswith(f\"\\x1b]8;;{link}\\x1b\\\\\")\n\n\ndef test_unstyle_removes_hyperlinks():\n    assert click.unstyle(click.style(\"docs\", fg=\"green\", link=URL)) == \"docs\"\n    assert click.unstyle(click.style(\"d\", link=\"https://a.io/?q=1;2\")) == \"d\"\n\n\ndef test_unstyle_bel_terminated_and_params():\n    assert click.unstyle(\"\\x1b]8;;http://a\\x07t\\x1b]8;;\\x07\") == \"t\"\n    assert click.unstyle(\"\\x1b]8;id=1;http://a\\x1b\\\\t\\x1b]8;;\\x1b\\\\\") == \"t\"\n    assert click.unstyle(\"a\\x1b]8;;http://x\\x1b\\\\b\\x1b]8;;\\x1b\\\\c\") == \"abc\"\n\n\ndef test_secho_strips_link_when_not_a_terminal():\n    @click.command()\n    def cli():\n        click.secho(\"docs\", link=URL)\n\n    assert CliRunner().invoke(cli).output == \"docs\\n\"\n\n\ndef test_link_kept_when_color_forced():\n    @click.command()\n    def cli():\n        click.secho(\"docs\", link=URL)\n\n    out = CliRunner().invoke(cli, color=True).output\n    assert out == f\"{OPEN}docs{CLOSE}\\x1b[0m\\n\"\n"
+    }
+  ],
+  "tags": [
+    "termui",
+    "ansi",
+    "multi-module"
+  ],
+  "origin": "llm:claude-opus-5-5 (interactive)"
+}

@@ -1,0 +1,17 @@
+[
+  "tests/test_feature_intrange_step.py::test_aligned_value_accepted",
+  "tests/test_feature_intrange_step.py::test_anchor_defaults_to_zero_without_min",
+  "tests/test_feature_intrange_step.py::test_anchor_is_min",
+  "tests/test_feature_intrange_step.py::test_clamp_then_check",
+  "tests/test_feature_intrange_step.py::test_default_behaviour_unchanged",
+  "tests/test_feature_intrange_step.py::test_help_and_repr_mention_step",
+  "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[-2]",
+  "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[0]",
+  "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[2.5]",
+  "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[3]",
+  "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[True]",
+  "tests/test_feature_intrange_step.py::test_misaligned_value_rejected",
+  "tests/test_feature_intrange_step.py::test_open_min_still_anchors_on_min",
+  "tests/test_feature_intrange_step.py::test_range_error_takes_priority",
+  "tests/test_feature_intrange_step.py::test_step_one_accepts_everything_in_range"
+]

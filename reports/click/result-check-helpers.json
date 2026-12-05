@@ -1,0 +1,72 @@
+{
+  "task_id": "result-check-helpers",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "1 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "9 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "9 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 18/19 mutants (95%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_result_helpers.py::test_check_returncode_failure_message",
+    "tests/test_feature_result_helpers.py::test_check_returncode_reports_exception",
+    "tests/test_feature_result_helpers.py::test_check_returncode_success_returns_self",
+    "tests/test_feature_result_helpers.py::test_check_returncode_system_exit_not_reported_as_exception",
+    "tests/test_feature_result_helpers.py::test_lines",
+    "tests/test_feature_result_helpers.py::test_lines_empty",
+    "tests/test_feature_result_helpers.py::test_ok_false_on_exception",
+    "tests/test_feature_result_helpers.py::test_ok_false_on_nonzero_exit",
+    "tests/test_feature_result_helpers.py::test_ok_true_on_success"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 18,
+    "total": 19,
+    "score": 0.947,
+    "survivors": [
+      "src/click/testing.py:315 and<->or"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/testing.py b/src/click/testing.py\nindex 58696e9..628624d 100644\n--- a/src/click/testing.py\n+++ b/src/click/testing.py\n@@ -309,6 +309,41 @@ class Result:\n             \"\\r\\n\", \"\\n\"\n         )\n \n+    @property\n+    def ok(self) -> bool:\n+        \"\"\"``True`` if the command exited with code 0 and raised no exception.\"\"\"\n+        return self.exit_code == 0 and self.exception is None\n+\n+    @property\n+    def output_lines(self) -> list[str]:\n+        \"\"\":attr:`output` split into lines.\"\"\"\n+        return self.output.splitlines()\n+\n+    @property\n+    def stdout_lines(self) -> list[str]:\n+        \"\"\":attr:`stdout` split into lines.\"\"\"\n+        return self.stdout.splitlines()\n+\n+    @property\n+    def stderr_lines(self) -> list[str]:\n+        \"\"\":attr:`stderr` split into lines.\"\"\"\n+        return self.stderr.splitlines()\n+\n+    def check_returncode(self) -> Result:\n+        \"\"\"Raise :exc:`AssertionError` if the command did not succeed,\n+        otherwise return this result.\n+        \"\"\"\n+        if self.ok:\n+            return self\n+\n+        detail = \"\"\n+        if self.exception is not None and not isinstance(self.exception, SystemExit):\n+            detail = f\" (exception: {self.exception!r})\"\n+\n+        raise AssertionError(\n+            f\"Command exited with code {self.exit_code}{detail}.\\nOutput:\\n{self.output}\"\n+        )\n+\n     def __repr__(self) -> str:\n         exc_str = repr(self.exception) if self.exception else \"okay\"\n         return f\"<{type(self).__name__} {exc_str}>\"\n",
+  "seconds": 142.2,
+  "logs": {}
+}

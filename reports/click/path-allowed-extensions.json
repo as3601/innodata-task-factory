@@ -1,0 +1,77 @@
+{
+  "task_id": "path-allowed-extensions",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "3 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "16 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "16 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 19/19 mutants (100%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_path_extensions.py::test_allowed_extension_accepted",
+    "tests/test_feature_path_extensions.py::test_attribute_normalised",
+    "tests/test_feature_path_extensions.py::test_bare_name_matching_extension_text_is_rejected",
+    "tests/test_feature_path_extensions.py::test_bytes_value",
+    "tests/test_feature_path_extensions.py::test_checked_before_existence",
+    "tests/test_feature_path_extensions.py::test_dash_checked_when_not_allowed",
+    "tests/test_feature_path_extensions.py::test_dash_skips_check_when_allowed",
+    "tests/test_feature_path_extensions.py::test_disallowed_extension_rejected",
+    "tests/test_feature_path_extensions.py::test_dotless_and_case_insensitive",
+    "tests/test_feature_path_extensions.py::test_empty_extensions_rejected",
+    "tests/test_feature_path_extensions.py::test_existing_directory_skips_check",
+    "tests/test_feature_path_extensions.py::test_existing_file_with_good_extension",
+    "tests/test_feature_path_extensions.py::test_info_dict_unchanged",
+    "tests/test_feature_path_extensions.py::test_message_uses_type_name",
+    "tests/test_feature_path_extensions.py::test_multi_part_extension",
+    "tests/test_feature_path_extensions.py::test_path_type_still_applied"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 19,
+    "total": 19,
+    "score": 1.0,
+    "survivors": []
+  },
+  "solution_patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..4e293a6 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -1115,6 +1115,7 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\n         allow_dash: bool = False,\n         path_type: type[_PathT_co] | None = None,\n         executable: bool = False,\n+        extensions: str | cabc.Sequence[str] | None = None,\n     ) -> None:\n         self.exists = exists\n         self.file_okay = file_okay\n@@ -1125,6 +1126,21 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\n         self.resolve_path = resolve_path\n         self.allow_dash = allow_dash\n         self.type: type[_PathT_co] | None = path_type\n+        self.extensions: tuple[str, ...] | None = None\n+\n+        if extensions is not None:\n+            if isinstance(extensions, str):\n+                extensions = (extensions,)\n+\n+            normalized = tuple(\n+                ext.lower() if ext.startswith(\".\") else f\".{ext.lower()}\"\n+                for ext in extensions\n+            )\n+\n+            if not normalized:\n+                raise TypeError(\"extensions must not be empty.\")\n+\n+            self.extensions = normalized\n \n         if self.file_okay and not self.dir_okay:\n             self.name = _(\"file\")\n@@ -1170,6 +1186,21 @@ class Path(ParamType[_PathT_co, str | os.PathLike[str]], t.Generic[_PathT_co]):\n         is_dash = self.file_okay and self.allow_dash and rv == dash\n \n         if not is_dash:\n+            if self.extensions is not None and not os.path.isdir(rv):\n+                if not os.fsdecode(rv).lower().endswith(self.extensions):\n+                    self.fail(\n+                        _(\n+                            \"{name} {filename!r} does not have an allowed\"\n+                            \" extension ({extensions}).\"\n+                        ).format(\n+                            name=self.name.title(),\n+                            filename=format_filename(value),\n+                            extensions=\", \".join(self.extensions),\n+                        ),\n+                        param,\n+                        ctx,\n+                    )\n+\n             if self.resolve_path:\n                 rv = os.path.realpath(rv)\n \n",
+  "seconds": 169.7,
+  "logs": {}
+}

@@ -1,0 +1,81 @@
+{
+  "task_id": "json-param-type",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "6 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "20 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "20 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 30/30 mutants (100%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_expected_type_and_default",
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_json_param_type_class",
+    "tests/test_feature_json_param_type.py::test_cli_runner_with_json_singleton",
+    "tests/test_feature_json_param_type.py::test_convert_type_integration",
+    "tests/test_feature_json_param_type.py::test_json_call_protocol",
+    "tests/test_feature_json_param_type.py::test_json_convert_bytes",
+    "tests/test_feature_json_param_type.py::test_json_convert_invalid_json_fails",
+    "tests/test_feature_json_param_type.py::test_json_convert_non_string_passthrough",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[\"hello world\"-hello world]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[3.14-3.14]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[42-42]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[[1, \"two\", true, null]-expected1]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[false-False]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[null-None]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[true-True]",
+    "tests/test_feature_json_param_type.py::test_json_convert_valid_strings[{\"a\": 1, \"b\": \"two\"}-expected0]",
+    "tests/test_feature_json_param_type.py::test_json_expected_type_single",
+    "tests/test_feature_json_param_type.py::test_json_expected_type_tuple",
+    "tests/test_feature_json_param_type.py::test_json_param_type_class_properties",
+    "tests/test_feature_json_param_type.py::test_json_singleton_properties"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 30,
+    "total": 30,
+    "score": 1.0,
+    "survivors": []
+  },
+  "solution_patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..9e0aacf 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -61,6 +61,8 @@ from .types import FLOAT as FLOAT\n from .types import FloatRange as FloatRange\n from .types import INT as INT\n from .types import IntRange as IntRange\n+from .types import JSON as JSON\n+from .types import JSONParamType as JSONParamType\n from .types import ParamType as ParamType\n from .types import Path as Path\n from .types import STRING as STRING\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..af8f839 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -907,6 +907,78 @@ class UUIDParameterType(ParamType[uuid.UUID]):\n         return \"UUID\"\n \n \n+class JSONInfoDict(ParamTypeInfoDict):\n+    expected_type: str | None\n+\n+\n+class JSONParamType(ParamType[t.Any]):\n+    name = \"json\"\n+\n+    expected_type: type[t.Any] | tuple[type[t.Any], ...] | None\n+\n+    def __init__(\n+        self,\n+        expected_type: type[t.Any] | cabc.Sequence[type[t.Any]] | None = None,\n+    ) -> None:\n+        if isinstance(expected_type, (list, tuple)):\n+            self.expected_type = tuple(expected_type)\n+        else:\n+            self.expected_type = expected_type\n+\n+    def _format_expected_type(self) -> str | None:\n+        if self.expected_type is None:\n+            return None\n+        if isinstance(self.expected_type, tuple):\n+            return \", \".join(t.__name__ for t in self.expected_type)\n+        return self.expected_type.__name__\n+\n+    def to_info_dict(self) -> JSONInfoDict:\n+        return {\n+            \"expected_type\": self._format_expected_type(),\n+            **super().to_info_dict(),\n+        }\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> t.Any:\n+        if isinstance(value, (str, bytes)):\n+            import json\n+\n+            try:\n+                rv = json.loads(value)\n+            except (json.JSONDecodeError, UnicodeDecodeError) as e:\n+                self.fail(\n+                    _(\"{value!r} is not valid JSON: {error}\").format(\n+                        value=value, error=e\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+        else:\n+            rv = value\n+\n+        if self.expected_type is not None and not isinstance(rv, self.expected_type):\n+            self.fail(\n+                _(\n+                    \"JSON value {value!r} is of type {actual_type}, but expected {expected}.\"\n+                ).format(\n+                    value=value,\n+                    actual_type=type(rv).__name__,\n+                    expected=self._format_expected_type(),\n+                ),\n+                param,\n+                ctx,\n+            )\n+\n+        return rv\n+\n+    def __repr__(self) -> str:\n+        expected = self._format_expected_type()\n+        if expected is None:\n+            return \"JSON\"\n+        return f\"JSON({expected})\"\n+\n+\n class FileInfoDict(ParamTypeInfoDict):\n     mode: str\n     encoding: str | None\n@@ -1381,6 +1453,9 @@ def convert_type(\n     if guessed is bool:\n         return BOOL\n \n+    if guessed is JSONParamType:\n+        return JSON\n+\n     if is_guessed:\n         return STRING\n \n@@ -1429,6 +1504,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()\n #: A UUID parameter.\n UUID: t.Final[UUIDParameterType] = UUIDParameterType()\n \n+#: A JSON parameter.\n+JSON: t.Final[JSONParamType] = JSONParamType()\n+\n \n class OptionHelpExtra(t.TypedDict, total=False):\n     envvars: tuple[str, ...]\n",
+  "seconds": 212.5,
+  "logs": {}
+}

@@ -1,0 +1,18 @@
+[
+  "tests/test_feature_choice_allow_prefix.py::test_ambiguous_prefix_error_message[choices0-de-'de' is ambiguous; matches 'delete', 'describe'.]",
+  "tests/test_feature_choice_allow_prefix.py::test_ambiguous_prefix_error_message[choices1-a-'a' is ambiguous; matches 'alpha', 'ab', 'ac', 'ad'.]",
+  "tests/test_feature_choice_allow_prefix.py::test_case_insensitive_prefix_matching",
+  "tests/test_feature_choice_allow_prefix.py::test_cli_invocation_and_error_formatting",
+  "tests/test_feature_choice_allow_prefix.py::test_custom_ambiguous_choice_message_override",
+  "tests/test_feature_choice_allow_prefix.py::test_default_allow_prefix_is_false",
+  "tests/test_feature_choice_allow_prefix.py::test_empty_string_does_not_prefix_match",
+  "tests/test_feature_choice_allow_prefix.py::test_enum_and_int_choices",
+  "tests/test_feature_choice_allow_prefix.py::test_exact_match_priority_vs_ambiguous_prefix",
+  "tests/test_feature_choice_allow_prefix.py::test_exact_match_takes_priority_over_prefix",
+  "tests/test_feature_choice_allow_prefix.py::test_non_matching_and_substring_fail_with_invalid_message[deletes]",
+  "tests/test_feature_choice_allow_prefix.py::test_non_matching_and_substring_fail_with_invalid_message[reate]",
+  "tests/test_feature_choice_allow_prefix.py::test_non_matching_and_substring_fail_with_invalid_message[x]",
+  "tests/test_feature_choice_allow_prefix.py::test_token_normalize_func_integration",
+  "tests/test_feature_choice_allow_prefix.py::test_unchanged_metadata_and_repr",
+  "tests/test_feature_choice_allow_prefix.py::test_unique_prefix_matches"
+]

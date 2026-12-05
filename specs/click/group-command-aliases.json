@@ -1,0 +1,65 @@
+{
+  "id": "group-command-aliases",
+  "repo": "click",
+  "title": "Command aliases for click.Group",
+  "difficulty": "hard",
+  "category": "command-group",
+  "instruction": "# Command aliases for `click.Group`\n\nUsers want short aliases for subcommands, e.g. `cli ls` as an alias for `cli list`.\nAdd first-class alias support to `click.Group`.\n\n## API\n- `Group.add_command(cmd, name=None, aliases=None)`: new optional `aliases`, a sequence\n  of strings registered as alternative names for the command being added.\n- `@group.command(..., aliases=[...])` accepts the same argument and passes it through\n  to `add_command` (it must not be forwarded to the `Command` constructor).\n- New attribute `Group.command_aliases: dict[str, str]` mapping each alias to the\n  canonical command name, in registration order. It is `{}` for a group without aliases.\n\n## Validation (all checks happen before anything is registered)\n- If `aliases` is a `str`, raise `TypeError(\"aliases must be a sequence of strings.\")`.\n- An alias equal to the command's own name, to any registered command name, to any\n  existing alias, or repeated within the same `aliases` list raises\n  `ValueError(\"Alias {alias!r} conflicts with an existing command or alias.\")`.\n- Registering a command whose name is an existing alias raises\n  `ValueError(\"Command name {name!r} conflicts with an existing alias.\")`.\n- When validation fails, neither the command nor any of its aliases is registered.\n\n## Resolution\n- `Group.get_command(ctx, name)` returns the command for a canonical name or an alias,\n  otherwise `None`.\n- When a command is invoked through an alias, the **canonical** name is used from then\n  on: `ctx.invoked_subcommand` is the canonical name and the subcommand's usage line\n  shows it (`Usage: cli list [OPTIONS]` even when run as `cli ls --help`). This also\n  works for chained groups.\n- For an unknown command, the \"did you mean\" suggestions in `click.NoSuchCommand`\n  (its `possibilities`) consider aliases as well as command names.\n\n## Unchanged\n- `list_commands()` and `to_info_dict()` list canonical names only.\n\n## Help output\nIn the group's help \"Commands\" section, a command with aliases is shown as its name\nfollowed by the aliases in parentheses, comma-separated, in registration order:\n`list (ls, l)  List things.`. Commands without aliases are displayed exactly as before.\n",
+  "solution_edits": [
+    {
+      "path": "src/click/core.py",
+      "find": "        #: The registered subcommands by their exported names.\n        self.commands = commands\n",
+      "replace": "        #: The registered subcommands by their exported names.\n        self.commands = commands\n        #: Maps alias names to the canonical names of registered subcommands.\n        self.command_aliases: dict[str, str] = {}\n",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "    def add_command(self, cmd: Command, name: str | None = None) -> None:\n        \"\"\"Registers another :class:`Command` with this group.  If the name\n        is not provided, the name of the command is used.\n        \"\"\"\n        name = name or cmd.name\n        if name is None:\n            raise TypeError(\"Command has no name.\")\n        _check_nested_chain(self, name, cmd, register=True)\n        self.commands[name] = cmd\n",
+      "replace": "    def add_command(\n        self,\n        cmd: Command,\n        name: str | None = None,\n        aliases: cabc.Sequence[str] | None = None,\n    ) -> None:\n        \"\"\"Registers another :class:`Command` with this group.  If the name\n        is not provided, the name of the command is used.\n\n        :param aliases: Alternative names the command can be invoked by.\n        \"\"\"\n        name = name or cmd.name\n        if name is None:\n            raise TypeError(\"Command has no name.\")\n        if isinstance(aliases, str):\n            raise TypeError(\"aliases must be a sequence of strings.\")\n        if name in self.command_aliases:\n            raise ValueError(\n                f\"Command name {name!r} conflicts with an existing alias.\"\n            )\n        seen: set[str] = set()\n        for alias in aliases or ():\n            if (\n                alias == name\n                or alias in seen\n                or alias in self.commands\n                or alias in self.command_aliases\n            ):\n                raise ValueError(\n                    f\"Alias {alias!r} conflicts with an existing command or alias.\"\n                )\n            seen.add(alias)\n        _check_nested_chain(self, name, cmd, register=True)\n        self.commands[name] = cmd\n        for alias in aliases or ():\n            self.command_aliases[alias] = name\n",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "        def decorator(f: t.Callable[..., t.Any]) -> Command:\n            cmd: Command = command(*args, **kwargs)(f)\n            self.add_command(cmd)\n            return cmd\n",
+      "replace": "        aliases = kwargs.pop(\"aliases\", None)\n\n        def decorator(f: t.Callable[..., t.Any]) -> Command:\n            cmd: Command = command(*args, **kwargs)(f)\n            self.add_command(cmd, aliases=aliases)\n            return cmd\n",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "        object if it exists or returns ``None``.\n        \"\"\"\n        return self.commands.get(cmd_name)\n",
+      "replace": "        object if it exists or returns ``None``. Aliases are resolved too.\n        \"\"\"\n        cmd = self.commands.get(cmd_name)\n        if cmd is None and cmd_name in self.command_aliases:\n            cmd = self.commands.get(self.command_aliases[cmd_name])\n        return cmd\n",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "            commands.append((subcommand, cmd))\n\n        # allow for 3 times the default spacing",
+      "replace": "            aliases = [a for a, n in self.command_aliases.items() if n == subcommand]\n            if aliases:\n                subcommand = f\"{subcommand} ({', '.join(aliases)})\"\n            commands.append((subcommand, cmd))\n\n        # allow for 3 times the default spacing",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "            cmd = self.get_command(ctx, cmd_name)\n\n        # If we don't find the command we want to show an error message",
+      "replace": "            cmd = self.get_command(ctx, cmd_name)\n\n        # Continue with the canonical name when invoked through an alias.\n        if (\n            cmd is not None\n            and cmd_name not in self.commands\n            and cmd_name in self.command_aliases\n        ):\n            cmd_name = self.command_aliases[cmd_name]\n\n        # If we don't find the command we want to show an error message",
+      "content": null
+    },
+    {
+      "path": "src/click/core.py",
+      "find": "            raise NoSuchCommand(cmd_name, possibilities=self.commands, ctx=ctx)",
+      "replace": "            raise NoSuchCommand(\n                cmd_name,\n                possibilities=[*self.commands, *self.command_aliases],\n                ctx=ctx,\n            )",
+      "content": null
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/test_feature_group_aliases.py",
+      "content": "import pytest\n\nimport click\nfrom click.testing import CliRunner\n\n\ndef make():\n    @click.group()\n    @click.pass_context\n    def cli(ctx):\n        click.echo(f\"sub={ctx.invoked_subcommand}\")\n\n    @cli.command(\"list\", aliases=[\"ls\", \"l\"])\n    def list_cmd():\n        \"\"\"List things.\"\"\"\n        click.echo(\"listing\")\n\n    @cli.command()\n    def remove():\n        \"\"\"Remove things.\"\"\"\n        click.echo(\"removing\")\n\n    return cli\n\n\n@pytest.mark.parametrize(\"name\", [\"list\", \"ls\", \"l\"])\ndef test_invoke_by_name_or_alias(name):\n    r = CliRunner().invoke(make(), [name])\n    assert r.exit_code == 0, r.output\n    assert \"listing\" in r.output\n\n\ndef test_invoked_subcommand_is_canonical():\n    r = CliRunner().invoke(make(), [\"ls\"])\n    assert \"sub=list\" in r.output\n\n\ndef test_subcommand_usage_uses_canonical_name():\n    r = CliRunner().invoke(make(), [\"ls\", \"--help\"])\n    assert \"Usage: cli list [OPTIONS]\" in r.output\n\n\ndef test_help_lists_aliases():\n    out = CliRunner().invoke(make(), [\"--help\"]).output\n    line = next(ln for ln in out.splitlines() if \"list (ls, l)\" in ln)\n    assert \"List things.\" in line\n    remove_line = next(ln for ln in out.splitlines() if \"remove\" in ln)\n    assert \"(\" not in remove_line\n\n\ndef test_registry():\n    cli = make()\n    assert cli.command_aliases == {\"ls\": \"list\", \"l\": \"list\"}\n    ctx = click.Context(cli)\n    assert cli.list_commands(ctx) == [\"list\", \"remove\"]\n    assert cli.get_command(ctx, \"ls\") is cli.commands[\"list\"]\n    assert cli.get_command(ctx, \"nope\") is None\n    assert set(cli.to_info_dict(ctx)[\"commands\"]) == {\"list\", \"remove\"}\n\n\ndef test_add_command_with_aliases():\n    cli = make()\n    cli.add_command(click.Command(\"status\", callback=lambda: click.echo(\"ok\")), aliases=[\"st\"])\n    assert CliRunner().invoke(cli, [\"st\"]).output.endswith(\"ok\\n\")\n    assert cli.command_aliases[\"st\"] == \"status\"\n\n\n@pytest.mark.parametrize(\n    (\"name\", \"aliases\"),\n    [(\"new\", [\"remove\"]), (\"new\", [\"ls\"]), (\"new\", [\"new\"]), (\"new\", [\"n\", \"n\"])],\n)\ndef test_alias_conflicts(name, aliases):\n    cli = make()\n    with pytest.raises(ValueError, match=\"conflicts with an existing command or alias\"):\n        cli.add_command(click.Command(name), aliases=aliases)\n    assert name not in cli.commands\n    assert \"n\" not in cli.command_aliases\n\n\ndef test_command_name_conflicting_with_alias():\n    cli = make()\n    with pytest.raises(ValueError, match=\"Command name 'ls' conflicts with an existing alias\"):\n        cli.add_command(click.Command(\"ls\"))\n    assert \"ls\" not in cli.commands\n\n\ndef test_string_aliases_rejected():\n    cli = make()\n    with pytest.raises(TypeError, match=\"aliases must be a sequence of strings\"):\n        cli.add_command(click.Command(\"x\"), aliases=\"xy\")\n    assert \"x\" not in cli.commands\n\n\ndef test_suggestions_include_aliases():\n    with pytest.raises(click.NoSuchCommand) as ei:\n        make().main([\"lsx\"], standalone_mode=False)\n    assert \"ls\" in ei.value.possibilities\n\n\ndef test_chain_mode_with_aliases():\n    @click.group(chain=True)\n    def cli():\n        pass\n\n    @cli.command(aliases=[\"x\"])\n    def alpha():\n        click.echo(\"alpha\")\n\n    @cli.command()\n    def beta():\n        click.echo(\"beta\")\n\n    r = CliRunner().invoke(cli, [\"x\", \"beta\"])\n    assert r.output == \"alpha\\nbeta\\n\"\n\n\ndef test_group_without_aliases_unchanged():\n    @click.group()\n    def cli():\n        pass\n\n    @cli.command()\n    def a():\n        \"\"\"Do a.\"\"\"\n\n    assert cli.command_aliases == {}\n    out = CliRunner().invoke(cli, [\"--help\"]).output\n    assert \"  a  Do a.\" in out\n"
+    }
+  ],
+  "tags": [
+    "core",
+    "groups",
+    "help",
+    "cross-cutting"
+  ],
+  "origin": "llm:claude-opus-5-5 (interactive)"
+}

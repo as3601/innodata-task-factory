@@ -1,0 +1,27 @@
+{
+  "id": "result-check-helpers",
+  "repo": "click",
+  "title": "Convenience helpers on click.testing.Result",
+  "difficulty": "easy",
+  "category": "testing-utils",
+  "instruction": "# Convenience helpers on `click.testing.Result`\n\nTests written with `CliRunner` repeat the same boilerplate (`assert result.exit_code == 0,\nresult.output`, `result.output.splitlines()`). Add these members to\n`click.testing.Result`:\n\n## `ok` (property, `bool`)\n`True` when `exit_code == 0` **and** `exception is None`, otherwise `False`.\n\n## `output_lines`, `stdout_lines`, `stderr_lines` (properties, `list[str]`)\n`self.output.splitlines()`, `self.stdout.splitlines()` and `self.stderr.splitlines()`\nrespectively. They are `[]` when there was no output.\n\n## `check_returncode()` (method)\nModelled on `subprocess.CompletedProcess.check_returncode`:\n- If `ok` is true, return the result itself (so calls can be chained).\n- Otherwise raise `AssertionError` with exactly this message:\n\n      Command exited with code {exit_code}{detail}.\n      Output:\n      {output}\n\n  where `{output}` is `self.output` as-is, and `{detail}` is\n  ` (exception: {exception!r})` when `exception` is set and is **not** a `SystemExit`,\n  otherwise empty. Example: `\"Command exited with code 3.\\nOutput:\\none\\n\"`, or\n  `\"Command exited with code 1 (exception: RuntimeError('kaput')).\\nOutput:\\n...\"`.\n",
+  "solution_edits": [
+    {
+      "path": "src/click/testing.py",
+      "find": "    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"",
+      "replace": "    @property\n    def ok(self) -> bool:\n        \"\"\"``True`` if the command exited with code 0 and raised no exception.\"\"\"\n        return self.exit_code == 0 and self.exception is None\n\n    @property\n    def output_lines(self) -> list[str]:\n        \"\"\":attr:`output` split into lines.\"\"\"\n        return self.output.splitlines()\n\n    @property\n    def stdout_lines(self) -> list[str]:\n        \"\"\":attr:`stdout` split into lines.\"\"\"\n        return self.stdout.splitlines()\n\n    @property\n    def stderr_lines(self) -> list[str]:\n        \"\"\":attr:`stderr` split into lines.\"\"\"\n        return self.stderr.splitlines()\n\n    def check_returncode(self) -> Result:\n        \"\"\"Raise :exc:`AssertionError` if the command did not succeed,\n        otherwise return this result.\n        \"\"\"\n        if self.ok:\n            return self\n\n        detail = \"\"\n        if self.exception is not None and not isinstance(self.exception, SystemExit):\n            detail = f\" (exception: {self.exception!r})\"\n\n        raise AssertionError(\n            f\"Command exited with code {self.exit_code}{detail}.\\nOutput:\\n{self.output}\"\n        )\n\n    def __repr__(self) -> str:\n        exc_str = repr(self.exception) if self.exception else \"okay\"",
+      "content": null
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/test_feature_result_helpers.py",
+      "content": "import pytest\n\nimport click\nfrom click.testing import CliRunner\n\n\n@click.command()\n@click.option(\"--code\", type=int, default=0)\n@click.option(\"--boom\", is_flag=True)\ndef cli(code, boom):\n    click.echo(\"one\")\n    click.echo(\"two\", err=True)\n    click.echo(\"three\")\n    if boom:\n        raise RuntimeError(\"kaput\")\n    raise SystemExit(code)\n\n\ndef test_ok_true_on_success():\n    assert CliRunner().invoke(cli).ok is True\n\n\ndef test_ok_false_on_nonzero_exit():\n    assert CliRunner().invoke(cli, [\"--code\", \"3\"]).ok is False\n\n\ndef test_ok_false_on_exception():\n    assert CliRunner().invoke(cli, [\"--boom\"]).ok is False\n\n\ndef test_lines():\n    r = CliRunner().invoke(cli)\n    assert r.output_lines == [\"one\", \"two\", \"three\"]\n    assert r.stdout_lines == [\"one\", \"three\"]\n    assert r.stderr_lines == [\"two\"]\n\n\ndef test_lines_empty():\n    @click.command()\n    def quiet():\n        pass\n\n    r = CliRunner().invoke(quiet)\n    assert r.output_lines == [] and r.stdout_lines == [] and r.stderr_lines == []\n\n\ndef test_check_returncode_success_returns_self():\n    r = CliRunner().invoke(cli)\n    assert r.check_returncode() is r\n\n\ndef test_check_returncode_failure_message():\n    r = CliRunner().invoke(cli, [\"--code\", \"3\"])\n    with pytest.raises(AssertionError) as ei:\n        r.check_returncode()\n    assert str(ei.value) == \"Command exited with code 3.\\nOutput:\\none\\ntwo\\nthree\\n\"\n\n\ndef test_check_returncode_reports_exception():\n    r = CliRunner().invoke(cli, [\"--boom\"])\n    with pytest.raises(AssertionError) as ei:\n        r.check_returncode()\n    msg = str(ei.value)\n    assert msg.startswith(\"Command exited with code 1 (exception: RuntimeError('kaput')).\\n\")\n    assert msg.endswith(\"Output:\\none\\ntwo\\nthree\\n\")\n\n\ndef test_check_returncode_system_exit_not_reported_as_exception():\n    r = CliRunner().invoke(cli, [\"--code\", \"2\"])\n    with pytest.raises(AssertionError, match=r\"^Command exited with code 2\\.\\n\"):\n        r.check_returncode()\n"
+    }
+  ],
+  "tags": [
+    "testing",
+    "cli-runner"
+  ],
+  "origin": "llm:claude-opus-5-5 (interactive)"
+}

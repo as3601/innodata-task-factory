@@ -1,0 +1,81 @@
+{
+  "task_id": "datetime-tz",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": false,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "3 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "12 fail-to-pass, 4 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "16 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 16/18 mutants (89%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": false,
+      "detail": "tests rely on names absent from instruction: ['isoformat']"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_datetime_tz.py::test_aware_string_converts_to_target_tz",
+    "tests/test_feature_datetime_tz.py::test_backward_compatible_metadata",
+    "tests/test_feature_datetime_tz.py::test_cli_runner_option_and_default",
+    "tests/test_feature_datetime_tz.py::test_custom_tzinfo_returning_none_utcoffset_treated_as_naive",
+    "tests/test_feature_datetime_tz.py::test_datetime_object_input_handling",
+    "tests/test_feature_datetime_tz.py::test_default_tz_is_none_preserves_existing_behavior",
+    "tests/test_feature_datetime_tz.py::test_invalid_date_string_fails_with_bad_parameter",
+    "tests/test_feature_datetime_tz.py::test_mixed_formats_normalize_to_single_tz",
+    "tests/test_feature_datetime_tz.py::test_naive_string_attaches_tz_without_shifting[target_tz0]",
+    "tests/test_feature_datetime_tz.py::test_naive_string_attaches_tz_without_shifting[target_tz1]",
+    "tests/test_feature_datetime_tz.py::test_naive_string_attaches_tz_without_shifting[target_tz2]",
+    "tests/test_feature_datetime_tz.py::test_none_value_returns_none"
+  ],
+  "guards": [
+    "tests/test_feature_datetime_tz.py::test_invalid_tz_raises_type_error[123]",
+    "tests/test_feature_datetime_tz.py::test_invalid_tz_raises_type_error[UTC]",
+    "tests/test_feature_datetime_tz.py::test_invalid_tz_raises_type_error[bad_tz3]",
+    "tests/test_feature_datetime_tz.py::test_invalid_tz_raises_type_error[timezone]"
+  ],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 16,
+    "total": 18,
+    "score": 0.889,
+    "survivors": [
+      "src/click/types.py:558 empty string",
+      "src/click/types.py:558 empty string"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..b32c470 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -9,6 +9,7 @@ import sys\n import typing as t\n import uuid\n from datetime import datetime\n+from datetime import tzinfo\n from gettext import gettext as _\n from gettext import ngettext\n \n@@ -538,18 +539,31 @@ class DateTime(ParamType[datetime]):\n                     which they should be tried. Defaults to\n                     ``'%Y-%m-%d'``, ``'%Y-%m-%dT%H:%M:%S'``,\n                     ``'%Y-%m-%d %H:%M:%S'``.\n+    :param tz: Optional :class:`datetime.tzinfo` to attach to naive parsed\n+               ``datetime`` values or convert aware ``datetime`` values to.\n     \"\"\"\n \n     name = \"datetime\"\n \n     formats: cabc.Sequence[str]\n+    tz: tzinfo | None\n+\n+    def __init__(\n+        self,\n+        formats: cabc.Sequence[str] | None = None,\n+        tz: tzinfo | None = None,\n+    ) -> None:\n+        if tz is not None and not isinstance(tz, tzinfo):\n+            raise TypeError(\n+                f\"'tz' must be a datetime.tzinfo instance or None, got {type(tz).__name__}.\"\n+            )\n \n-    def __init__(self, formats: cabc.Sequence[str] | None = None):\n         self.formats = formats or [\n             \"%Y-%m-%d\",\n             \"%Y-%m-%dT%H:%M:%S\",\n             \"%Y-%m-%d %H:%M:%S\",\n         ]\n+        self.tz = tz\n \n     def to_info_dict(self) -> DateTimeInfoDict:\n         return {\"formats\": self.formats, **super().to_info_dict()}\n@@ -563,17 +577,26 @@ class DateTime(ParamType[datetime]):\n         except ValueError:\n             return None\n \n+    def _apply_tz(self, value: datetime) -> datetime:\n+        if self.tz is None:\n+            return value\n+\n+        if value.tzinfo is None or value.tzinfo.utcoffset(value) is None:\n+            return value.replace(tzinfo=self.tz)\n+\n+        return value.astimezone(self.tz)\n+\n     def convert(\n         self, value: t.Any, param: Parameter | None, ctx: Context | None\n     ) -> datetime:\n         if isinstance(value, datetime):\n-            return value\n+            return self._apply_tz(value)\n \n         for format in self.formats:\n             converted = self._try_to_convert_date(value, format)\n \n             if converted is not None:\n-                return converted\n+                return self._apply_tz(converted)\n \n         formats_str = \", \".join(map(repr, self.formats))\n         self.fail(\n",
+  "seconds": 100.3,
+  "logs": {}
+}

@@ -1,0 +1,20 @@
+{
+  "task_id": "neg-leaky-instruction",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": false,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": false,
+      "detail": "instruction leaks the hidden test file name"
+    }
+  ],
+  "fail_to_pass": [],
+  "guards": [],
+  "pass_to_pass_count": 0,
+  "mutation": {},
+  "solution_patch": "",
+  "seconds": 0.0,
+  "logs": {}
+}

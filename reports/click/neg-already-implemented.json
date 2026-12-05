@@ -1,0 +1,81 @@
+{
+  "task_id": "neg-already-implemented",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": false,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "1 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": false,
+      "detail": "only 0 fail-to-pass tests: 0 fail-to-pass, 4 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "4 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": false,
+      "detail": "killed 15/30 mutants (50%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [],
+  "guards": [
+    "tests/test_feature_clamp_exists.py::test_clamp_high",
+    "tests/test_feature_clamp_exists.py::test_clamp_low",
+    "tests/test_feature_clamp_exists.py::test_describe",
+    "tests/test_feature_clamp_exists.py::test_in_range"
+  ],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 15,
+    "total": 30,
+    "score": 0.5,
+    "survivors": [
+      "src/click/types.py:777 delete raise",
+      "src/click/types.py:792 negate if",
+      "src/click/types.py:775 and<->or",
+      "src/click/types.py:792 compare NotEq->Eq",
+      "src/click/types.py:793 delete call",
+      "src/click/types.py:775 drop not",
+      "src/click/types.py:775 compare Lt->GtE",
+      "src/click/types.py:777 empty string",
+      "src/click/types.py:790 compare IsNot->Is",
+      "src/click/types.py:790 int +1",
+      "src/click/types.py:792 binop Mod->FloorDiv",
+      "src/click/types.py:792 int +1",
+      "src/click/types.py:775 int +1",
+      "src/click/types.py:792 binop Sub->Add",
+      "src/click/types.py:794 empty string"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..a71bbab 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -758,6 +758,56 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        step: int | None = None,\n+    ) -> None:\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+\n+        if step is not None and (\n+            isinstance(step, bool) or not isinstance(step, int) or step < 1\n+        ):\n+            raise TypeError(\"step must be a positive integer.\")\n+\n+        self.step = step\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        rv = super().convert(value, param, ctx)\n+\n+        if self.step is not None:\n+            anchor = self.min if self.min is not None else 0\n+\n+            if (rv - anchor) % self.step != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {step} counting from {anchor}.\").format(\n+                        value=rv, step=self.step, anchor=anchor\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return rv\n+\n+    def _describe_range(self) -> str:\n+        rv = super()._describe_range()\n+\n+        if self.step is not None:\n+            rv = f\"{rv} step {self.step}\"\n+\n+        return rv\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+  "seconds": 241.3,
+  "logs": {}
+}

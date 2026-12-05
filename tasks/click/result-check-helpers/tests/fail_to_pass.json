@@ -1,0 +1,11 @@
+[
+  "tests/test_feature_result_helpers.py::test_check_returncode_failure_message",
+  "tests/test_feature_result_helpers.py::test_check_returncode_reports_exception",
+  "tests/test_feature_result_helpers.py::test_check_returncode_success_returns_self",
+  "tests/test_feature_result_helpers.py::test_check_returncode_system_exit_not_reported_as_exception",
+  "tests/test_feature_result_helpers.py::test_lines",
+  "tests/test_feature_result_helpers.py::test_lines_empty",
+  "tests/test_feature_result_helpers.py::test_ok_false_on_exception",
+  "tests/test_feature_result_helpers.py::test_ok_false_on_nonzero_exit",
+  "tests/test_feature_result_helpers.py::test_ok_true_on_success"
+]

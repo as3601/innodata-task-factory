@@ -1,0 +1,116 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..9e0aacf 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,8 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import JSON as JSON
++from .types import JSONParamType as JSONParamType
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..af8f839 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -907,6 +907,78 @@ class UUIDParameterType(ParamType[uuid.UUID]):
+         return "UUID"
+ 
+ 
++class JSONInfoDict(ParamTypeInfoDict):
++    expected_type: str | None
++
++
++class JSONParamType(ParamType[t.Any]):
++    name = "json"
++
++    expected_type: type[t.Any] | tuple[type[t.Any], ...] | None
++
++    def __init__(
++        self,
++        expected_type: type[t.Any] | cabc.Sequence[type[t.Any]] | None = None,
++    ) -> None:
++        if isinstance(expected_type, (list, tuple)):
++            self.expected_type = tuple(expected_type)
++        else:
++            self.expected_type = expected_type
++
++    def _format_expected_type(self) -> str | None:
++        if self.expected_type is None:
++            return None
++        if isinstance(self.expected_type, tuple):
++            return ", ".join(t.__name__ for t in self.expected_type)
++        return self.expected_type.__name__
++
++    def to_info_dict(self) -> JSONInfoDict:
++        return {
++            "expected_type": self._format_expected_type(),
++            **super().to_info_dict(),
++        }
++
++    def convert(
++        self, value: t.Any, param: Parameter | None, ctx: Context | None
++    ) -> t.Any:
++        if isinstance(value, (str, bytes)):
++            import json
++
++            try:
++                rv = json.loads(value)
++            except (json.JSONDecodeError, UnicodeDecodeError) as e:
++                self.fail(
++                    _("{value!r} is not valid JSON: {error}").format(
++                        value=value, error=e
++                    ),
++                    param,
++                    ctx,
++                )
++        else:
++            rv = value
++
++        if self.expected_type is not None and not isinstance(rv, self.expected_type):
++            self.fail(
++                _(
++                    "JSON value {value!r} is of type {actual_type}, but expected {expected}."
++                ).format(
++                    value=value,
++                    actual_type=type(rv).__name__,
++                    expected=self._format_expected_type(),
++                ),
++                param,
++                ctx,
++            )
++
++        return rv
++
++    def __repr__(self) -> str:
++        expected = self._format_expected_type()
++        if expected is None:
++            return "JSON"
++        return f"JSON({expected})"
++
++
+ class FileInfoDict(ParamTypeInfoDict):
+     mode: str
+     encoding: str | None
+@@ -1381,6 +1453,9 @@ def convert_type(
+     if guessed is bool:
+         return BOOL
+ 
++    if guessed is JSONParamType:
++        return JSON
++
+     if is_guessed:
+         return STRING
+ 
+@@ -1429,6 +1504,9 @@ BOOL: t.Final[BoolParamType] = BoolParamType()
+ #: A UUID parameter.
+ UUID: t.Final[UUIDParameterType] = UUIDParameterType()
+ 
++#: A JSON parameter.
++JSON: t.Final[JSONParamType] = JSONParamType()
++
+ 
+ class OptionHelpExtra(t.TypedDict, total=False):
+     envvars: tuple[str, ...]

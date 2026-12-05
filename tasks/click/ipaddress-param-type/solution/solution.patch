@@ -1,0 +1,129 @@
+diff --git a/src/click/__init__.py b/src/click/__init__.py
+index a34ab02..f357f68 100644
+--- a/src/click/__init__.py
++++ b/src/click/__init__.py
+@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT
+ from .types import FloatRange as FloatRange
+ from .types import INT as INT
+ from .types import IntRange as IntRange
++from .types import IPAddress as IPAddress
+ from .types import ParamType as ParamType
+ from .types import Path as Path
+ from .types import STRING as STRING
+diff --git a/src/click/types.py b/src/click/types.py
+index b6e98a9..9114fae 100644
+--- a/src/click/types.py
++++ b/src/click/types.py
+@@ -20,6 +20,8 @@ from .utils import _safecall
+ from .utils import format_filename
+ 
+ if t.TYPE_CHECKING:
++    import ipaddress
++
+     import typing_extensions as te
+ 
+     from .core import Context
+@@ -907,6 +909,103 @@ class UUIDParameterType(ParamType[uuid.UUID]):
+         return "UUID"
+ 
+ 
++class IPAddressInfoDict(ParamTypeInfoDict):
++    version: t.Literal[4, 6] | None
++
++
++class IPAddress(ParamType["ipaddress.IPv4Address | ipaddress.IPv6Address"]):
++    """The ``IPAddress`` type converts IP address strings into
++    :class:`ipaddress.IPv4Address` or :class:`ipaddress.IPv6Address`
++    objects.
++
++    :param version: Restrict accepted addresses to IPv4 (``4``) or IPv6
++        (``6``). If ``None`` (the default), both IPv4 and IPv6 addresses
++        are accepted.
++    """
++
++    version: t.Literal[4, 6] | None
++    name: str
++
++    def __init__(self, version: t.Literal[4, 6] | None = None) -> None:
++        if version is not None and (type(version) is not int or version not in (4, 6)):
++            raise ValueError(
++                f"Invalid IP version {version!r}; expected 4, 6, or None."
++            )
++
++        self.version = version
++
++        if version == 4:
++            self.name = "ipv4 address"
++        elif version == 6:
++            self.name = "ipv6 address"
++        else:
++            self.name = "ip address"
++
++    def to_info_dict(self) -> IPAddressInfoDict:
++        return {"version": self.version, **super().to_info_dict()}
++
++    def get_metavar(self, param: Parameter, ctx: Context) -> str:
++        if self.version == 4:
++            return "IPV4"
++        if self.version == 6:
++            return "IPV6"
++        return "IP"
++
++    def convert(
++        self,
++        value: t.Any,
++        param: Parameter | None,
++        ctx: Context | None,
++    ) -> ipaddress.IPv4Address | ipaddress.IPv6Address:
++        import ipaddress
++
++        if isinstance(value, ipaddress.IPv4Address):
++            if self.version == 6:
++                self.fail(
++                    _("{value!r} is not a valid {name}.").format(
++                        value=value, name=self.name
++                    ),
++                    param=param,
++                    ctx=ctx,
++                )
++            return value
++
++        if isinstance(value, ipaddress.IPv6Address):
++            if self.version == 4:
++                self.fail(
++                    _("{value!r} is not a valid {name}.").format(
++                        value=value, name=self.name
++                    ),
++                    param=param,
++                    ctx=ctx,
++                )
++            return value
++
++        if isinstance(value, str):
++            stripped = value.strip()
++            try:
++                if self.version == 4:
++                    return ipaddress.IPv4Address(stripped)
++                if self.version == 6:
++                    return ipaddress.IPv6Address(stripped)
++                return ipaddress.ip_address(stripped)
++            except ValueError:
++                pass
++
++        self.fail(
++            _("{value!r} is not a valid {name}.").format(
++                value=value, name=self.name
++            ),
++            param=param,
++            ctx=ctx,
++        )
++
++    def __repr__(self) -> str:
++        if self.version is not None:
++            return f"IPAddress(version={self.version!r})"
++        return "IPAddress()"
++
++
+ class FileInfoDict(ParamTypeInfoDict):
+     mode: str
+     encoding: str | None

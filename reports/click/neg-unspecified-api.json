@@ -1,0 +1,86 @@
+{
+  "task_id": "neg-unspecified-api",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": false,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "2 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "23 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "23 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 29/30 mutants (97%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": false,
+      "detail": "tests rely on names absent from instruction: ['to_css']"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_hex_color.py::test_default_value_is_converted",
+    "tests/test_feature_hex_color.py::test_error_message_format",
+    "tests/test_feature_hex_color.py::test_info_dict_and_repr",
+    "tests/test_feature_hex_color.py::test_invalid_colors[ #fff]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[##fff]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[#12345]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[#]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[#ff88]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[#gg0000]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[ff88001]",
+    "tests/test_feature_hex_color.py::test_invalid_colors[red]",
+    "tests/test_feature_hex_color.py::test_metavar_in_help",
+    "tests/test_feature_hex_color.py::test_none_passthrough",
+    "tests/test_feature_hex_color.py::test_other_types_rejected",
+    "tests/test_feature_hex_color.py::test_tuple_passthrough",
+    "tests/test_feature_hex_color.py::test_valid_colors[#000-expected3]",
+    "tests/test_feature_hex_color.py::test_valid_colors[#FFFFFF-expected2]",
+    "tests/test_feature_hex_color.py::test_valid_colors[#f0a-expected4]",
+    "tests/test_feature_hex_color.py::test_valid_colors[#ff8800-expected0]",
+    "tests/test_feature_hex_color.py::test_valid_colors[1a2B3c-expected5]",
+    "tests/test_feature_hex_color.py::test_valid_colors[ff8800-expected1]",
+    "tests/test_feature_hex_css.py::test_to_css"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 29,
+    "total": 30,
+    "score": 0.967,
+    "survivors": [
+      "src/click/types.py:836 int +1"
+    ]
+  },
+  "solution_patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..e41fa02 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -59,6 +59,7 @@ from .types import DateTime as DateTime\n from .types import File as File\n from .types import FLOAT as FLOAT\n from .types import FloatRange as FloatRange\n+from .types import HexColor as HexColor\n from .types import INT as INT\n from .types import IntRange as IntRange\n from .types import ParamType as ParamType\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..9c5c131 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -816,6 +816,51 @@ class FloatRange(_NumberRangeBase[float, float], FloatParamType):\n         raise RuntimeError(\"Clamping is not supported for open bounds.\")\n \n \n+class HexColor(ParamType[tuple[int, int, int]]):\n+    \"\"\"Convert a hexadecimal color string such as ``#ff8800`` or ``#f80``\n+    into an ``(r, g, b)`` tuple of integers.\n+\n+    .. versionadded:: 8.6\n+    \"\"\"\n+\n+    name = \"hex color\"\n+\n+    def get_metavar(self, param: Parameter, ctx: Context) -> str:\n+        return \"#RRGGBB\"\n+\n+    def convert(\n+        self, value: t.Any, param: Parameter | None, ctx: Context | None\n+    ) -> tuple[int, int, int]:\n+        if isinstance(value, tuple):\n+            if len(value) == 3 and all(\n+                isinstance(c, int) and not isinstance(c, bool) and 0 <= c <= 255\n+                for c in value\n+            ):\n+                return value\n+        elif isinstance(value, str):\n+            digits = value[1:] if value.startswith(\"#\") else value\n+            if len(digits) in (3, 6) and all(\n+                c in \"0123456789abcdefABCDEF\" for c in digits\n+            ):\n+                if len(digits) == 3:\n+                    digits = \"\".join(c * 2 for c in digits)\n+                return (\n+                    int(digits[0:2], 16),\n+                    int(digits[2:4], 16),\n+                    int(digits[4:6], 16),\n+                )\n+\n+        self.fail(\n+            _(\"{value!r} is not a valid hex color.\").format(value=value), param, ctx\n+        )\n+\n+    def to_css(self, rgb: tuple[int, int, int]) -> str:\n+        return \"#{:02x}{:02x}{:02x}\".format(*rgb)\n+\n+    def __repr__(self) -> str:\n+        return \"HexColor\"\n+\n+\n class BoolParamType(ParamType[bool]):\n     name = \"boolean\"\n \n",
+  "seconds": 228.0,
+  "logs": {}
+}

@@ -1,0 +1,110 @@
+{
+  "task_id": "ipaddress-param-type",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "3 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "49 fail-to-pass, 0 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "49 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 30/30 mutants (100%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_ipaddress_param_type.py::test_call_with_none_returns_none",
+    "tests/test_feature_ipaddress_param_type.py::test_cli_integration",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_existing_ip_objects",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-   ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address- 999.1.1.1 ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-123]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-192.168.1.0/24]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-256.0.0.1]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-True]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-\\x7f\\x00\\x00\\x01]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[4-ipv4 address-not-an-ip]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-   ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address- 999.1.1.1 ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-123]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-192.168.1.0/24]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-256.0.0.1]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-True]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-\\x7f\\x00\\x00\\x01]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[6-ipv6 address-not-an-ip]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-   ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address- 999.1.1.1 ]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-123]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-192.168.1.0/24]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-256.0.0.1]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-True]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-\\x7f\\x00\\x00\\x01]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_invalid_values[None-ip address-not-an-ip]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_valid_strings_any_version[  192.168.1.10\\n-expected1]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_valid_strings_any_version[127.0.0.1-expected0]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_valid_strings_any_version[::1-expected2]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_valid_strings_any_version[\\t2001:db8::1 -expected3]",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_valid_strings_version_constrained",
+    "tests/test_feature_ipaddress_param_type.py::test_convert_version_mismatch_strings",
+    "tests/test_feature_ipaddress_param_type.py::test_get_metavar",
+    "tests/test_feature_ipaddress_param_type.py::test_init_defaults_and_repr",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[-4]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[0]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[1]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[4.0]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[4]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[5]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[6.0]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[False]",
+    "tests/test_feature_ipaddress_param_type.py::test_init_invalid_version[True]",
+    "tests/test_feature_ipaddress_param_type.py::test_to_info_dict",
+    "tests/test_feature_ipaddress_param_type.py::test_top_level_export"
+  ],
+  "guards": [],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 30,
+    "total": 30,
+    "score": 1.0,
+    "survivors": []
+  },
+  "solution_patch": "diff --git a/src/click/__init__.py b/src/click/__init__.py\nindex a34ab02..f357f68 100644\n--- a/src/click/__init__.py\n+++ b/src/click/__init__.py\n@@ -61,6 +61,7 @@ from .types import FLOAT as FLOAT\n from .types import FloatRange as FloatRange\n from .types import INT as INT\n from .types import IntRange as IntRange\n+from .types import IPAddress as IPAddress\n from .types import ParamType as ParamType\n from .types import Path as Path\n from .types import STRING as STRING\ndiff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..9114fae 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -20,6 +20,8 @@ from .utils import _safecall\n from .utils import format_filename\n \n if t.TYPE_CHECKING:\n+    import ipaddress\n+\n     import typing_extensions as te\n \n     from .core import Context\n@@ -907,6 +909,103 @@ class UUIDParameterType(ParamType[uuid.UUID]):\n         return \"UUID\"\n \n \n+class IPAddressInfoDict(ParamTypeInfoDict):\n+    version: t.Literal[4, 6] | None\n+\n+\n+class IPAddress(ParamType[\"ipaddress.IPv4Address | ipaddress.IPv6Address\"]):\n+    \"\"\"The ``IPAddress`` type converts IP address strings into\n+    :class:`ipaddress.IPv4Address` or :class:`ipaddress.IPv6Address`\n+    objects.\n+\n+    :param version: Restrict accepted addresses to IPv4 (``4``) or IPv6\n+        (``6``). If ``None`` (the default), both IPv4 and IPv6 addresses\n+        are accepted.\n+    \"\"\"\n+\n+    version: t.Literal[4, 6] | None\n+    name: str\n+\n+    def __init__(self, version: t.Literal[4, 6] | None = None) -> None:\n+        if version is not None and (type(version) is not int or version not in (4, 6)):\n+            raise ValueError(\n+                f\"Invalid IP version {version!r}; expected 4, 6, or None.\"\n+            )\n+\n+        self.version = version\n+\n+        if version == 4:\n+            self.name = \"ipv4 address\"\n+        elif version == 6:\n+            self.name = \"ipv6 address\"\n+        else:\n+            self.name = \"ip address\"\n+\n+    def to_info_dict(self) -> IPAddressInfoDict:\n+        return {\"version\": self.version, **super().to_info_dict()}\n+\n+    def get_metavar(self, param: Parameter, ctx: Context) -> str:\n+        if self.version == 4:\n+            return \"IPV4\"\n+        if self.version == 6:\n+            return \"IPV6\"\n+        return \"IP\"\n+\n+    def convert(\n+        self,\n+        value: t.Any,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> ipaddress.IPv4Address | ipaddress.IPv6Address:\n+        import ipaddress\n+\n+        if isinstance(value, ipaddress.IPv4Address):\n+            if self.version == 6:\n+                self.fail(\n+                    _(\"{value!r} is not a valid {name}.\").format(\n+                        value=value, name=self.name\n+                    ),\n+                    param=param,\n+                    ctx=ctx,\n+                )\n+            return value\n+\n+        if isinstance(value, ipaddress.IPv6Address):\n+            if self.version == 4:\n+                self.fail(\n+                    _(\"{value!r} is not a valid {name}.\").format(\n+                        value=value, name=self.name\n+                    ),\n+                    param=param,\n+                    ctx=ctx,\n+                )\n+            return value\n+\n+        if isinstance(value, str):\n+            stripped = value.strip()\n+            try:\n+                if self.version == 4:\n+                    return ipaddress.IPv4Address(stripped)\n+                if self.version == 6:\n+                    return ipaddress.IPv6Address(stripped)\n+                return ipaddress.ip_address(stripped)\n+            except ValueError:\n+                pass\n+\n+        self.fail(\n+            _(\"{value!r} is not a valid {name}.\").format(\n+                value=value, name=self.name\n+            ),\n+            param=param,\n+            ctx=ctx,\n+        )\n+\n+    def __repr__(self) -> str:\n+        if self.version is not None:\n+            return f\"IPAddress(version={self.version!r})\"\n+        return \"IPAddress()\"\n+\n+\n class FileInfoDict(ParamTypeInfoDict):\n     mode: str\n     encoding: str | None\n",
+  "seconds": 240.7,
+  "logs": {}
+}

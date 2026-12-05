@@ -1,0 +1,80 @@
+{
+  "task_id": "style-hyperlinks",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "3 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "17 fail-to-pass, 1 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "18 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 18/18 mutants (100%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[123]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[\\x00]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io/\\nx]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io/\\x1b]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[https://a.io]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[x\\x07]",
+    "tests/test_feature_style_links.py::test_invalid_links_rejected[x\\x7f]",
+    "tests/test_feature_style_links.py::test_link_inside_style_codes",
+    "tests/test_feature_style_links.py::test_link_kept_when_color_forced",
+    "tests/test_feature_style_links.py::test_link_without_reset",
+    "tests/test_feature_style_links.py::test_non_control_characters_allowed",
+    "tests/test_feature_style_links.py::test_non_string_text",
+    "tests/test_feature_style_links.py::test_plain_link",
+    "tests/test_feature_style_links.py::test_secho_strips_link_when_not_a_terminal",
+    "tests/test_feature_style_links.py::test_unstyle_bel_terminated_and_params",
+    "tests/test_feature_style_links.py::test_unstyle_removes_hyperlinks"
+  ],
+  "guards": [
+    "tests/test_feature_style_links.py::test_no_link_unchanged"
+  ],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 18,
+    "total": 18,
+    "score": 1.0,
+    "survivors": []
+  },
+  "solution_patch": "diff --git a/src/click/_compat.py b/src/click/_compat.py\nindex 8507a50..b332ab0 100644\n--- a/src/click/_compat.py\n+++ b/src/click/_compat.py\n@@ -16,7 +16,10 @@ WIN = sys.platform.startswith(\"win\")\n # intermediate bytes (0x20-0x2F), then a final byte (0x40-0x7E). Broader than the\n # SGR codes Click emits, so foreign sequences (colon-delimited true-color, mouse\n # reporting) are stripped too.\n-_ansi_re = re.compile(r\"\\033\\[[0-?]*[ -/]*[@-~]\")\n+_ansi_re = re.compile(\n+    r\"\\033\\[[0-?]*[ -/]*[@-~]\"\n+    r\"|\\033\\]8;[^\\033\\007]*;[^\\033\\007]*(?:\\033\\\\|\\007)\"\n+)\n \n \n def _make_text_stream(\ndiff --git a/src/click/termui.py b/src/click/termui.py\nindex 8fe0085..91ec55b 100644\n--- a/src/click/termui.py\n+++ b/src/click/termui.py\n@@ -651,6 +651,7 @@ def style(\n     reverse: bool | None = None,\n     strikethrough: bool | None = None,\n     reset: bool = True,\n+    link: str | None = None,\n ) -> str:\n     \"\"\"Styles a text with ANSI styles and returns the new string.  By\n     default the styling is self contained which means that at the end\n@@ -735,6 +736,16 @@ def style(\n     if not isinstance(text, str):\n         text = str(text)\n \n+    if link is not None:\n+        if (\n+            not isinstance(link, str)\n+            or not link\n+            or any(ord(c) < 32 or ord(c) == 127 for c in link)\n+        ):\n+            raise ValueError(\"Invalid hyperlink target.\")\n+\n+        text = f\"\\033]8;;{link}\\033\\\\{text}\\033]8;;\\033\\\\\"\n+\n     bits = []\n \n     if fg is not None:\n",
+  "seconds": 149.7,
+  "logs": {}
+}

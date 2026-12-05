@@ -1,0 +1,46 @@
+diff --git a/src/click/testing.py b/src/click/testing.py
+index 58696e9..628624d 100644
+--- a/src/click/testing.py
++++ b/src/click/testing.py
+@@ -309,6 +309,41 @@ class Result:
+             "\r\n", "\n"
+         )
+ 
++    @property
++    def ok(self) -> bool:
++        """``True`` if the command exited with code 0 and raised no exception."""
++        return self.exit_code == 0 and self.exception is None
++
++    @property
++    def output_lines(self) -> list[str]:
++        """:attr:`output` split into lines."""
++        return self.output.splitlines()
++
++    @property
++    def stdout_lines(self) -> list[str]:
++        """:attr:`stdout` split into lines."""
++        return self.stdout.splitlines()
++
++    @property
++    def stderr_lines(self) -> list[str]:
++        """:attr:`stderr` split into lines."""
++        return self.stderr.splitlines()
++
++    def check_returncode(self) -> Result:
++        """Raise :exc:`AssertionError` if the command did not succeed,
++        otherwise return this result.
++        """
++        if self.ok:
++            return self
++
++        detail = ""
++        if self.exception is not None and not isinstance(self.exception, SystemExit):
++            detail = f" (exception: {self.exception!r})"
++
++        raise AssertionError(
++            f"Command exited with code {self.exit_code}{detail}.\nOutput:\n{self.output}"
++        )
++
+     def __repr__(self) -> str:
+         exc_str = repr(self.exception) if self.exception else "okay"
+         return f"<{type(self).__name__} {exc_str}>"

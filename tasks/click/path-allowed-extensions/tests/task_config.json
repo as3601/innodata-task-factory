@@ -1,0 +1,33 @@
+{
+  "repo_path": "/app/click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "tests_dir": "tests",
+  "protected": [
+    "tests"
+  ],
+  "hidden_tests": [
+    "tests/test_feature_path_extensions.py"
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_path_extensions.py::test_allowed_extension_accepted",
+    "tests/test_feature_path_extensions.py::test_attribute_normalised",
+    "tests/test_feature_path_extensions.py::test_bare_name_matching_extension_text_is_rejected",
+    "tests/test_feature_path_extensions.py::test_bytes_value",
+    "tests/test_feature_path_extensions.py::test_checked_before_existence",
+    "tests/test_feature_path_extensions.py::test_dash_checked_when_not_allowed",
+    "tests/test_feature_path_extensions.py::test_dash_skips_check_when_allowed",
+    "tests/test_feature_path_extensions.py::test_disallowed_extension_rejected",
+    "tests/test_feature_path_extensions.py::test_dotless_and_case_insensitive",
+    "tests/test_feature_path_extensions.py::test_empty_extensions_rejected",
+    "tests/test_feature_path_extensions.py::test_existing_directory_skips_check",
+    "tests/test_feature_path_extensions.py::test_existing_file_with_good_extension",
+    "tests/test_feature_path_extensions.py::test_info_dict_unchanged",
+    "tests/test_feature_path_extensions.py::test_message_uses_type_name",
+    "tests/test_feature_path_extensions.py::test_multi_part_extension",
+    "tests/test_feature_path_extensions.py::test_path_type_still_applied"
+  ],
+  "guards": [],
+  "agent_patch": "/tmp/harbor/agent.patch",
+  "fail_to_pass_file": "fail_to_pass.json",
+  "pass_to_pass_file": "pass_to_pass.json"
+}

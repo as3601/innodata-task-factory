@@ -1,0 +1,78 @@
+{
+  "task_id": "intrange-step",
+  "repo": "click",
+  "baseline_sha": "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1",
+  "accepted": true,
+  "gates": [
+    {
+      "name": "G0-static",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "G1-applies",
+      "passed": true,
+      "detail": "1 edits"
+    },
+    {
+      "name": "G2-fail@base",
+      "passed": true,
+      "detail": "15 fail-to-pass, 1 guard tests pass at baseline"
+    },
+    {
+      "name": "G3-pass@ref",
+      "passed": true,
+      "detail": "16 tests, 0 not passing"
+    },
+    {
+      "name": "G4-stable",
+      "passed": true,
+      "detail": "identical outcomes on re-run"
+    },
+    {
+      "name": "G5-regression",
+      "passed": true,
+      "detail": "2350 baseline tests still pass"
+    },
+    {
+      "name": "G6-mutation",
+      "passed": true,
+      "detail": "killed 30/30 mutants (100%, threshold 70%)"
+    },
+    {
+      "name": "G7-spec-align",
+      "passed": true,
+      "detail": "all new public names used by tests appear in the instruction"
+    }
+  ],
+  "fail_to_pass": [
+    "tests/test_feature_intrange_step.py::test_aligned_value_accepted",
+    "tests/test_feature_intrange_step.py::test_anchor_defaults_to_zero_without_min",
+    "tests/test_feature_intrange_step.py::test_anchor_is_min",
+    "tests/test_feature_intrange_step.py::test_clamp_then_check",
+    "tests/test_feature_intrange_step.py::test_default_behaviour_unchanged",
+    "tests/test_feature_intrange_step.py::test_help_and_repr_mention_step",
+    "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[-2]",
+    "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[0]",
+    "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[2.5]",
+    "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[3]",
+    "tests/test_feature_intrange_step.py::test_invalid_step_raises_type_error[True]",
+    "tests/test_feature_intrange_step.py::test_misaligned_value_rejected",
+    "tests/test_feature_intrange_step.py::test_open_min_still_anchors_on_min",
+    "tests/test_feature_intrange_step.py::test_range_error_takes_priority",
+    "tests/test_feature_intrange_step.py::test_step_one_accepts_everything_in_range"
+  ],
+  "guards": [
+    "tests/test_feature_intrange_step.py::test_float_range_unaffected"
+  ],
+  "pass_to_pass_count": 2350,
+  "mutation": {
+    "killed": 30,
+    "total": 30,
+    "score": 1.0,
+    "survivors": []
+  },
+  "solution_patch": "diff --git a/src/click/types.py b/src/click/types.py\nindex b6e98a9..a71bbab 100644\n--- a/src/click/types.py\n+++ b/src/click/types.py\n@@ -758,6 +758,56 @@ class IntRange(_NumberRangeBase[int, int], IntParamType):\n \n     name = \"integer range\"\n \n+    def __init__(\n+        self,\n+        min: int | None = None,\n+        max: int | None = None,\n+        min_open: bool = False,\n+        max_open: bool = False,\n+        clamp: bool = False,\n+        step: int | None = None,\n+    ) -> None:\n+        super().__init__(\n+            min=min, max=max, min_open=min_open, max_open=max_open, clamp=clamp\n+        )\n+\n+        if step is not None and (\n+            isinstance(step, bool) or not isinstance(step, int) or step < 1\n+        ):\n+            raise TypeError(\"step must be a positive integer.\")\n+\n+        self.step = step\n+\n+    def convert(\n+        self,\n+        value: t.SupportsInt | t.SupportsIndex,\n+        param: Parameter | None,\n+        ctx: Context | None,\n+    ) -> int:\n+        rv = super().convert(value, param, ctx)\n+\n+        if self.step is not None:\n+            anchor = self.min if self.min is not None else 0\n+\n+            if (rv - anchor) % self.step != 0:\n+                self.fail(\n+                    _(\"{value} is not a multiple of {step} counting from {anchor}.\").format(\n+                        value=rv, step=self.step, anchor=anchor\n+                    ),\n+                    param,\n+                    ctx,\n+                )\n+\n+        return rv\n+\n+    def _describe_range(self) -> str:\n+        rv = super()._describe_range()\n+\n+        if self.step is not None:\n+            rv = f\"{rv} step {self.step}\"\n+\n+        return rv\n+\n     def _clamp(self, bound: int, dir: t.Literal[1, -1], open: bool) -> int:\n         if not open:\n             return bound\n",
+  "seconds": 242.8,
+  "logs": {}
+}

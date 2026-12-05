@@ -1,0 +1,40 @@
+{
+  "id": "path-allowed-extensions",
+  "repo": "click",
+  "title": "Restrict click.Path values to allowed file extensions",
+  "difficulty": "medium",
+  "category": "param-type-option",
+  "instruction": "# Allowed file extensions for `click.Path`\n\nAdd an `extensions` argument to `click.Path` so a CLI can require, for example, that an\ninput file is a `.csv`. It is added as the **last** parameter of `Path.__init__`\n(after `executable`) and defaults to `None` (no restriction, today's behaviour).\n\n## Configuration\n- `extensions` may be a single string or a sequence of strings.\n- Each entry is normalised to lower case with exactly one leading dot added if missing:\n  `[\"CSV\", \".Txt\"]` -> `(\".csv\", \".txt\")`; `\"json\"` -> `(\".json\",)`.\n- The normalised tuple is stored as the `.extensions` attribute (`None` when unset).\n- An empty sequence raises `TypeError(\"extensions must not be empty.\")`.\n\n## Validation (in `Path.convert`)\n- A value is accepted when its file name, lower-cased, **ends with** one of the\n  normalised extensions. Multi-part extensions such as `.tar.gz` therefore work, and a\n  bare name like `csv` does not match `.csv`.\n- The check runs **before** the existence/permission checks and also applies to paths\n  that do not exist.\n- It is skipped for the standard-stream dash (`-`) when that dash is accepted\n  (`allow_dash=True` and files are allowed), and for paths that are existing directories.\n- `bytes` values are supported (decode with `os.fsdecode` for the comparison).\n- Failure goes through `ParamType.fail` (usage error, exit code 2) with:\n\n      {Name} {filename!r} does not have an allowed extension ({extensions}).\n\n  where `{Name}` is the type's name title-cased, exactly like the existing Path errors\n  (`Path`, `File`, or `Directory`), `{filename}` is formatted with\n  `click.utils.format_filename`, and `{extensions}` is the normalised extensions joined by\n  `\", \"`. Example: `Path 'image.png' does not have an allowed extension (.csv, .txt).`\n\n## Must not change\n- `to_info_dict()` output (do not add an `extensions` key).\n- `path_type` conversion still applies to accepted values.\n",
+  "solution_edits": [
+    {
+      "path": "src/click/types.py",
+      "find": "        path_type: type[_PathT_co] | None = None,\n        executable: bool = False,\n    ) -> None:\n",
+      "replace": "        path_type: type[_PathT_co] | None = None,\n        executable: bool = False,\n        extensions: str | cabc.Sequence[str] | None = None,\n    ) -> None:\n",
+      "content": null
+    },
+    {
+      "path": "src/click/types.py",
+      "find": "        self.type: type[_PathT_co] | None = path_type\n",
+      "replace": "        self.type: type[_PathT_co] | None = path_type\n        self.extensions: tuple[str, ...] | None = None\n\n        if extensions is not None:\n            if isinstance(extensions, str):\n                extensions = (extensions,)\n\n            normalized = tuple(\n                ext.lower() if ext.startswith(\".\") else f\".{ext.lower()}\"\n                for ext in extensions\n            )\n\n            if not normalized:\n                raise TypeError(\"extensions must not be empty.\")\n\n            self.extensions = normalized\n",
+      "content": null
+    },
+    {
+      "path": "src/click/types.py",
+      "find": "        if not is_dash:\n            if self.resolve_path:\n",
+      "replace": "        if not is_dash:\n            if self.extensions is not None and not os.path.isdir(rv):\n                if not os.fsdecode(rv).lower().endswith(self.extensions):\n                    self.fail(\n                        _(\n                            \"{name} {filename!r} does not have an allowed\"\n                            \" extension ({extensions}).\"\n                        ).format(\n                            name=self.name.title(),\n                            filename=format_filename(value),\n                            extensions=\", \".join(self.extensions),\n                        ),\n                        param,\n                        ctx,\n                    )\n\n            if self.resolve_path:\n",
+      "content": null
+    }
+  ],
+  "test_files": [
+    {
+      "path": "tests/test_feature_path_extensions.py",
+      "content": "import pathlib\n\nimport pytest\n\nimport click\nfrom click.testing import CliRunner\n\n\ndef make(**kwargs):\n    @click.command()\n    @click.argument(\"p\", type=click.Path(**kwargs))\n    def cli(p):\n        click.echo(f\"ok:{p}\")\n\n    return cli\n\n\ndef run(cli, *args):\n    return CliRunner().invoke(cli, list(args))\n\n\ndef test_allowed_extension_accepted():\n    r = run(make(extensions=[\".csv\", \".txt\"]), \"data.csv\")\n    assert r.exit_code == 0, r.output\n    assert \"ok:data.csv\" in r.output\n\n\ndef test_dotless_and_case_insensitive():\n    cli = make(extensions=[\"CSV\"])\n    assert run(cli, \"REPORT.Csv\").exit_code == 0\n    assert run(cli, \"report.csv\").exit_code == 0\n\n\ndef test_disallowed_extension_rejected():\n    r = run(make(extensions=[\".csv\", \".txt\"]), \"image.png\")\n    assert r.exit_code == 2\n    assert \"Path 'image.png' does not have an allowed extension (.csv, .txt).\" in r.output\n\n\ndef test_message_uses_type_name():\n    r = run(make(extensions=[\".csv\"], dir_okay=False), \"x.json\")\n    assert \"File 'x.json' does not have an allowed extension (.csv).\" in r.output\n\n\ndef test_multi_part_extension():\n    cli = make(extensions=[\".tar.gz\"])\n    assert run(cli, \"a.tar.gz\").exit_code == 0\n    assert run(cli, \"a.gz\").exit_code == 2\n\n\ndef test_bare_name_matching_extension_text_is_rejected():\n    assert run(make(extensions=[\"csv\"]), \"csv\").exit_code == 2\n\n\ndef test_checked_before_existence(tmp_path):\n    r = run(make(extensions=[\".csv\"], exists=True), str(tmp_path / \"missing.txt\"))\n    assert r.exit_code == 2\n    assert \"does not have an allowed extension\" in r.output\n\n\ndef test_existing_file_with_good_extension(tmp_path):\n    f = tmp_path / \"a.csv\"\n    f.write_text(\"x\")\n    assert run(make(extensions=[\".csv\"], exists=True), str(f)).exit_code == 0\n\n\ndef test_existing_directory_skips_check(tmp_path):\n    d = tmp_path / \"folder\"\n    d.mkdir()\n    assert run(make(extensions=[\".csv\"]), str(d)).exit_code == 0\n\n\ndef test_dash_skips_check_when_allowed():\n    assert run(make(extensions=[\".csv\"], allow_dash=True), \"-\").exit_code == 0\n\n\ndef test_dash_checked_when_not_allowed():\n    assert run(make(extensions=[\".csv\"]), \"-\").exit_code == 2\n\n\ndef test_attribute_normalised():\n    assert click.Path(extensions=[\"CSV\", \".Txt\"]).extensions == (\".csv\", \".txt\")\n    assert click.Path(extensions=\"json\").extensions == (\".json\",)\n    assert click.Path().extensions is None\n\n\ndef test_empty_extensions_rejected():\n    with pytest.raises(TypeError, match=\"extensions must not be empty\"):\n        click.Path(extensions=[])\n\n\ndef test_info_dict_unchanged():\n    assert \"extensions\" not in click.Path(extensions=[\".csv\"]).to_info_dict()\n\n\ndef test_path_type_still_applied():\n    t = click.Path(extensions=[\".csv\"], path_type=pathlib.Path)\n    assert t.convert(\"a.csv\", None, None) == pathlib.Path(\"a.csv\")\n\n\ndef test_bytes_value():\n    assert click.Path(extensions=[\".csv\"]).convert(b\"a.csv\", None, None) == b\"a.csv\"\n    with pytest.raises(click.BadParameter):\n        click.Path(extensions=[\".csv\"]).convert(b\"a.png\", None, None)\n"
+    }
+  ],
+  "tags": [
+    "types",
+    "filesystem",
+    "validation"
+  ],
+  "origin": "human-seed"
+}
